@@ -51,6 +51,7 @@ alone, stores its state in SQLite and is small enough to read in an afternoon.
 | Method | Best for | Files / state live in |
 | --- | --- | --- |
 | `docker compose up -d --build` | Most container hosts | named volumes |
+| `docker compose -f docker-compose.hub.yml up -d` | Ready Docker Hub image, no local build | named volumes |
 | `docker compose -f docker-compose.bind.yml up -d --build` | All data in host directories | `./files`, `./state` |
 | `docker build` + `docker run` | Manual container control | volumes or bind mounts |
 | `sudo ./install.sh` | A clean Linux server, no Docker | `/srv/files`, `/var/lib/hlfs` |
@@ -207,6 +208,23 @@ directories listed in the unit, then `systemctl daemon-reload` and
 `systemctl enable --now hlfs`.
 
 ## Docker Compose (recommended for containers)
+
+### Prebuilt image (Docker Hub)
+
+To run the published image without building anything locally:
+
+```bash
+docker compose -f docker-compose.hub.yml up -d
+```
+
+It uses `artyvr/hlfs:latest`, serves <http://localhost:8080> and keeps data in
+the same `hlfs-files` / `hlfs-state` volumes. Edit the file to change the admin
+password, host port or other settings. Update later with:
+
+```bash
+docker compose -f docker-compose.hub.yml pull
+docker compose -f docker-compose.hub.yml up -d
+```
 
 ### Named volumes
 
@@ -380,6 +398,7 @@ install.sh / uninstall.sh   systemd installer and remover
 Dockerfile                  container image (configurable UID/GID)
 docker-compose.yml          Compose stack with named volumes
 docker-compose.bind.yml     Compose stack with host directories
+docker-compose.hub.yml      Compose stack using the Docker Hub image
 .github/workflows/          CI and Docker Hub publishing
 .env.example                Compose configuration template
 docs/                       README screenshots

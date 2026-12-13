@@ -62,6 +62,7 @@ hlfs (HTTP/home local file server) — это self-hosted файловый бр�
 | Способ | Для чего подходит | Где лежат файлы и состояние |
 | --- | --- | --- |
 | `docker compose up -d --build` | Большинство хостов с контейнерами | именованные тома |
+| `docker compose -f docker-compose.hub.yml up -d` | Готовый образ из Docker Hub, без локальной сборки | именованные тома |
 | `docker compose -f docker-compose.bind.yml up -d --build` | Все данные в каталогах хоста | `./files`, `./state` |
 | `docker build` + `docker run` | Ручное управление контейнером | тома или bind-монтирование |
 | `sudo ./install.sh` | Чистый Linux-сервер без Docker | `/srv/files`, `/var/lib/hlfs` |
@@ -220,6 +221,24 @@ sudo ./uninstall.sh --purge    # удалить также конфигурац�
 `systemctl enable --now hlfs`.
 
 ## Docker Compose (рекомендуется для контейнеров)
+
+### Готовый образ (Docker Hub)
+
+Чтобы запустить опубликованный образ без локальной сборки:
+
+```bash
+docker compose -f docker-compose.hub.yml up -d
+```
+
+Используется `artyvr/hlfs:latest`, интерфейс доступен на
+<http://localhost:8080>, а данные хранятся в тех же томах `hlfs-files` /
+`hlfs-state`. Отредактируйте файл, чтобы сменить пароль администратора, порт
+или другие настройки. Обновление образа:
+
+```bash
+docker compose -f docker-compose.hub.yml pull
+docker compose -f docker-compose.hub.yml up -d
+```
 
 ### Именованные тома
 
@@ -398,6 +417,7 @@ install.sh / uninstall.sh   установщик и удаление для syst
 Dockerfile                  образ контейнера (настраиваемые UID/GID)
 docker-compose.yml          Compose-стек с именованными томами
 docker-compose.bind.yml     Compose-стек с каталогами хоста
+docker-compose.hub.yml      Compose-стек с готовым образом из Docker Hub
 .github/workflows/          CI и публикация в Docker Hub
 .env.example                шаблон конфигурации Compose
 docs/                       скриншоты для README

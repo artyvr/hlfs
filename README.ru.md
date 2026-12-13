@@ -303,6 +303,14 @@ docker build --build-arg HLFS_UID="$(id -u)" --build-arg HLFS_GID="$(id -g)" \
 непривилегированного пользователя со сброшенными возможностями и корректно
 завершается по `docker stop`.
 
+### Публикация образов
+
+Теги вида `v*.*.*` и ручной запуск workflow **Publish Docker image** собирают
+образы для `linux/amd64` и `linux/arm64` и публикуют их в Docker Hub. Задайте
+переменную репозитория `DOCKERHUB_USERNAME` и секрет `DOCKERHUB_TOKEN`; образ
+публикуется как `<DOCKERHUB_USERNAME>/hlfs` с тегами `latest`, semver и
+`sha-*`.
+
 ## Данные, миграция и резервные копии
 
 Состояние хранится в SQLite (`HLFS_DB_FILE`):
@@ -390,6 +398,7 @@ install.sh / uninstall.sh   установщик и удаление для syst
 Dockerfile                  образ контейнера (настраиваемые UID/GID)
 docker-compose.yml          Compose-стек с именованными томами
 docker-compose.bind.yml     Compose-стек с каталогами хоста
+.github/workflows/          CI и публикация в Docker Hub
 .env.example                шаблон конфигурации Compose
 docs/                       скриншоты для README
 ```

@@ -286,6 +286,14 @@ docker build --build-arg HLFS_UID="$(id -u)" --build-arg HLFS_GID="$(id -g)" \
 The container exposes `/healthz` via `HEALTHCHECK`, runs as an unprivileged user
 with all capabilities dropped, and shuts down cleanly on `docker stop`.
 
+### Publishing images
+
+Tagged releases (`v*.*.*`) and manual runs of the **Publish Docker image**
+workflow build `linux/amd64` and `linux/arm64` images and push them to Docker
+Hub. Set the repository variable `DOCKERHUB_USERNAME` and the secret
+`DOCKERHUB_TOKEN`; the image is published as `<DOCKERHUB_USERNAME>/hlfs` with
+`latest`, semver and `sha-*` tags.
+
 ## Data, migration and backups
 
 State is stored in SQLite (`HLFS_DB_FILE`):
@@ -372,6 +380,7 @@ install.sh / uninstall.sh   systemd installer and remover
 Dockerfile                  container image (configurable UID/GID)
 docker-compose.yml          Compose stack with named volumes
 docker-compose.bind.yml     Compose stack with host directories
+.github/workflows/          CI and Docker Hub publishing
 .env.example                Compose configuration template
 docs/                       README screenshots
 ```

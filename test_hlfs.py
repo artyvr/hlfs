@@ -5,6 +5,7 @@ import http.client
 import io
 import json
 import os
+import re
 import shutil
 import socket
 import sqlite3
@@ -15,11 +16,14 @@ import tempfile
 import time
 import urllib.parse
 import zipfile
+from pathlib import Path
 
 HOST = "127.0.0.1"
 PORT = 0  # assigned to a free port in main()
 USER = "admin"
 PASSWORD = "secret-pass"
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+PLURAL_SUFFIXES = (".zero", ".one", ".two", ".few", ".many", ".other")
 
 
 def free_port():
@@ -110,6 +114,7 @@ def migration_test():
         HLFS_SETTINGS_FILE=legacy_path,
         HLFS_DB_FILE=db_path,
         HLFS_MAX_UPLOAD=str(10 * 1024 * 1024),
+        HLFS_LANGUAGE="ru",
     )
 
     def local_request(method, path, body=None, headers=None, cookie=None):
@@ -266,6 +271,7 @@ def main():
         HLFS_SETTINGS_FILE=os.path.join(root, ".settings.json"),
         HLFS_DB_FILE=os.path.join(root, ".settings.sqlite3"),
         HLFS_MAX_UPLOAD=str(10 * 1024 * 1024),
+        HLFS_LANGUAGE="ru",
     )
     proc = subprocess.Popen(
         [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "server.py")],
@@ -302,6 +308,74 @@ def main():
         status, headers, body = request("GET", "/static/app.js")
         check("static js", status == 200 and b"queueUploads" in body)
         check("js content type", "javascript" in headers.get("Content-Type", ""))
+
+        status, headers, body = request("GET", "/static/i18n.js")
+        check("i18n script", status == 200 and b"hlfsI18n" in body)
+        check("i18n content type", "javascript" in headers.get("Content-Type", ""))
+
+        status, headers, body = request("GET", "/api/languages")
+        languages = json_body((status, headers, body))
+        codes = {language["code"] for language in languages.get("languages", [])}
+        check("languages endpoint", status == 200 and {"en", "ru"} <= codes)
+        check("languages default", languages.get("default") == "ru")
+        check(
+            "languages metadata",
+            all(
+                language.get("name")
+                and language.get("english_name")
+                and language.get("dir") in ("ltr", "rtl")
+                for language in languages.get("languages", [])
+            ),
+        )
+
+        catalogs = {}
+        for path in sorted((STATIC_DIR / "locales").glob("*.json")):
+            catalog = json.loads(path.read_text(encoding="utf-8"))
+            check(f"locale {path.stem} metadata", catalog.get("_meta", {}).get("code") == path.stem)
+            catalogs[path.stem] = {key for key in catalog if key != "_meta"}
+        check("locale catalogs discovered", {"en", "ru"} <= set(catalogs))
+
+        def base_key(key):
+            for suffix in PLURAL_SUFFIXES:
+                if key.endswith(suffix):
+                    return key[: -len(suffix)]
+            return key
+
+        base_keys = {code: {base_key(key) for key in keys} for code, keys in catalogs.items()}
+        check(
+            "locale key parity",
+            all(keys == base_keys["ru"] for keys in base_keys.values()),
+        )
+        check(
+            "locale plural forms",
+            all(
+                any(key.startswith(f"{base}.") for key in keys)
+                for code, keys in catalogs.items()
+                for base in base_keys[code]
+                if any(key.startswith(f"{base}.") for key in catalogs["ru"])
+            ),
+        )
+
+        index_html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+        index_keys = set(re.findall(r'data-i18n(?:-[a-z-]+)?="([^"]+)"', index_html))
+        check(
+            "index i18n keys",
+            all(
+                key in keys
+                for key in index_keys
+                for keys in catalogs.values()
+            ),
+        )
+
+        status, _, body = request(
+            "POST",
+            "/api/login",
+            json.dumps({"username": USER, "password": "not-the-password"}),
+            {"Content-Type": "application/json"},
+        )
+        error = json_body((status, {}, body))
+        check("error code payload", status == 401 and error.get("code") == "credentials_wrong")
+        check("error message localized", bool(error.get("error")))
 
         status, headers, body = request("GET", "/api/list?path=")
         data = json_body((status, headers, body))

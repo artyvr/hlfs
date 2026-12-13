@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1e1e2e">
-  <meta name="description" content="hlfs — быстрый файловый сервер в локальной сети. Просмотр, скачивание и загрузка файлов.">
-  <title>hlfs — файловый сервер</title>
+  <meta name="description" content="hlfs — быстрый файловый сервер в локальной сети. Просмотр, скачивание и загрузка файлов." data-i18n-content="app.description">
+  <title data-i18n="app.title">hlfs — файловый сервер</title>
   <script src="/static/theme.js"></script>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
@@ -71,6 +71,7 @@
       <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 4l3 3M14 7l3 3"/></symbol>
       <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
       <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></symbol>
       <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8Z"/></symbol>
       <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 0 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 0 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6h.09A1.7 1.7 0 0 0 10.12 3V3a2 2 0 0 1 4 0v.09A1.7 1.7 0 0 0 15.15 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09A1.7 1.7 0 0 0 21 10.12h.09a2 2 0 0 1 0 4H21a1.7 1.7 0 0 0-1.6 1.03Z"/></symbol>
     </defs>
@@ -78,20 +79,20 @@
 
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" id="brand" href="#/" aria-label="hlfs — в корневую папку">
+      <a class="brand" id="brand" href="#/" aria-label="hlfs — в корневую папку" data-i18n-aria-label="app.brand_home">
         <span class="brand-mark">
           <svg><use href="#i-cloud"></use></svg>
         </span>
         <span class="brand-text">
           <span class="brand-title">hlfs</span>
-          <span class="brand-sub">файловый сервер</span>
+          <span class="brand-sub" data-i18n="app.subtitle">файловый сервер</span>
         </span>
       </a>
 
       <div class="search" id="searchBox">
         <svg class="search-icon"><use href="#i-search"></use></svg>
-        <input id="searchInput" type="search" placeholder="Поиск файлов и папок" autocomplete="off" spellcheck="false" aria-label="Поиск файлов и папок">
-        <button class="search-clear" id="searchClear" type="button" aria-label="Очистить поиск" hidden>
+        <input id="searchInput" type="search" placeholder="Поиск файлов и папок" autocomplete="off" spellcheck="false" aria-label="Поиск файлов и папок" data-i18n-placeholder="search.placeholder" data-i18n-aria-label="search.placeholder">
+        <button class="search-clear" id="searchClear" type="button" aria-label="Очистить поиск" data-i18n-aria-label="search.clear" hidden>
           <svg><use href="#i-close"></use></svg>
         </button>
         <kbd>/</kbd>
@@ -104,10 +105,10 @@
   <main class="page">
     <div class="page-head">
       <div class="path-nav">
-        <nav class="crumbs" id="crumbs" aria-label="Текущий путь"></nav>
-        <form class="path-edit" id="pathEditForm" hidden novalidate title="Enter — перейти, Esc — отмена">
+        <nav class="crumbs" id="crumbs" aria-label="Текущий путь" data-i18n-aria-label="path.current"></nav>
+        <form class="path-edit" id="pathEditForm" hidden novalidate title="Enter — перейти, Esc — отмена" data-i18n-title="path.edit_hint">
           <svg class="path-edit-icon" aria-hidden="true"><use href="#i-folder"></use></svg>
-          <input id="pathEditInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Путь от корня хранилища" aria-label="Путь к папке">
+          <input id="pathEditInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Путь от корня хранилища" aria-label="Путь к папке" data-i18n-placeholder="path.placeholder" data-i18n-aria-label="path.input">
         </form>
       </div>
     </div>
@@ -116,47 +117,47 @@
       <div class="stats" id="stats"></div>
       <div class="content-actions">
         <div class="tool-group action-group" id="actionGroup" hidden>
-          <button class="btn ghost" id="pasteBtn" type="button" hidden title="Вставить скопированное в текущую папку">
-            <svg><use href="#i-copy"></use></svg><span>Вставить</span>
+          <button class="btn ghost" id="pasteBtn" type="button" hidden title="Вставить скопированное в текущую папку" data-i18n-title="toolbar.paste_hint">
+            <svg><use href="#i-copy"></use></svg><span data-i18n="toolbar.paste">Вставить</span>
           </button>
           <button class="btn ghost" id="newFolderBtn" type="button" hidden>
-            <svg><use href="#i-folder-plus"></use></svg><span>Новая папка</span>
+            <svg><use href="#i-folder-plus"></use></svg><span data-i18n="toolbar.new_folder">Новая папка</span>
           </button>
-          <button class="btn primary" id="uploadBtn" type="button" hidden title="Загрузить файлы или перетащите их в окно">
-            <svg><use href="#i-upload"></use></svg><span>Загрузить</span>
+          <button class="btn primary" id="uploadBtn" type="button" hidden title="Загрузить файлы или перетащите их в окно" data-i18n-title="toolbar.upload_hint">
+            <svg><use href="#i-upload"></use></svg><span data-i18n="toolbar.upload">Загрузить</span>
           </button>
         </div>
         <div class="toolbar view-bar">
           <div class="tool-group view-group">
-            <button class="icon-btn" id="backBtn" type="button" title="Назад" aria-label="Назад" disabled>
+            <button class="icon-btn" id="backBtn" type="button" title="Назад" aria-label="Назад" data-i18n-title="toolbar.back" data-i18n-aria-label="toolbar.back" disabled>
               <svg><use href="#i-arrow-left"></use></svg>
             </button>
-            <button class="icon-btn" id="treeBtn" type="button" title="Скрыть дерево папок" aria-label="Скрыть дерево папок" aria-pressed="true">
+            <button class="icon-btn" id="treeBtn" type="button" title="Скрыть дерево папок" aria-label="Скрыть дерево папок" aria-pressed="true" data-i18n-title="toolbar.tree_hide" data-i18n-aria-label="toolbar.tree_hide">
               <svg><use href="#i-sidebar"></use></svg>
             </button>
-            <button class="icon-btn" id="refreshBtn" type="button" title="Обновить" aria-label="Обновить">
+            <button class="icon-btn" id="refreshBtn" type="button" title="Обновить" aria-label="Обновить" data-i18n-title="toolbar.refresh" data-i18n-aria-label="toolbar.refresh">
               <svg><use href="#i-refresh"></use></svg>
             </button>
-            <button class="icon-btn" id="selectBtn" type="button" title="Массовое выделение" aria-label="Массовое выделение" aria-pressed="false">
+            <button class="icon-btn" id="selectBtn" type="button" title="Массовое выделение" aria-label="Массовое выделение" aria-pressed="false" data-i18n-title="toolbar.select" data-i18n-aria-label="toolbar.select">
               <svg><use href="#i-check-square"></use></svg>
             </button>
             <div class="select-wrap" id="sortWrap">
-              <select id="sortSelect" class="sort-native" aria-label="Сортировка" aria-hidden="true" tabindex="-1">
-                <option value="name">По имени</option>
-                <option value="date">По дате</option>
-                <option value="size">По размеру</option>
-                <option value="type">По типу</option>
+              <select id="sortSelect" class="sort-native" aria-label="Сортировка" aria-hidden="true" tabindex="-1" data-i18n-aria-label="sort.aria">
+                <option value="name" data-i18n="sort.name">По имени</option>
+                <option value="date" data-i18n="sort.date">По дате</option>
+                <option value="size" data-i18n="sort.size">По размеру</option>
+                <option value="type" data-i18n="sort.type">По типу</option>
               </select>
-              <button class="sort-trigger" id="sortTrigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="sortMenu" aria-label="Сортировка">
-                <span id="sortLabel">По имени</span>
+              <button class="sort-trigger" id="sortTrigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="sortMenu" aria-label="Сортировка" data-i18n-aria-label="sort.aria">
+                <span id="sortLabel" data-i18n="sort.name">По имени</span>
                 <svg class="select-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
               </button>
-              <div class="sort-menu" id="sortMenu" role="listbox" aria-label="Сортировка" hidden></div>
+              <div class="sort-menu" id="sortMenu" role="listbox" aria-label="Сортировка" data-i18n-aria-label="sort.aria" hidden></div>
             </div>
-            <button class="icon-btn" id="sortDirBtn" type="button" title="Направление сортировки" aria-label="Направление сортировки">
+            <button class="icon-btn" id="sortDirBtn" type="button" title="Направление сортировки" aria-label="Направление сортировки" data-i18n-title="sort.asc" data-i18n-aria-label="sort.asc">
               <svg><use href="#i-arrow-down"></use></svg>
             </button>
-            <button class="icon-btn" id="viewBtn" type="button" title="Переключить вид" aria-label="Переключить вид">
+            <button class="icon-btn" id="viewBtn" type="button" title="Переключить вид" aria-label="Переключить вид" data-i18n-title="view.to_list" data-i18n-aria-label="view.to_list">
               <svg><use href="#i-list"></use></svg>
             </button>
           </div>
@@ -166,39 +167,39 @@
 
     <div class="selection-bar" id="selectionBar" hidden>
       <div class="selection-info">
-        <span class="selection-count">Выбрано <b id="selectedCount">0</b></span>
-        <button class="btn ghost small" id="selectAllBtn" type="button">Выбрать все</button>
-        <button class="btn ghost small" id="selectionClearBtn" type="button">Снять</button>
+        <span class="selection-count"><span data-i18n="selection.selected">Выбрано</span> <b id="selectedCount">0</b></span>
+        <button class="btn ghost small" id="selectAllBtn" type="button" data-i18n="selection.all">Выбрать все</button>
+        <button class="btn ghost small" id="selectionClearBtn" type="button" data-i18n="selection.clear">Снять</button>
       </div>
       <div class="selection-actions">
-        <button class="btn ghost small" id="bulkDownloadBtn" type="button" title="Скачать выбранное одним ZIP-архивом">
-          <svg><use href="#i-download"></use></svg><span>Скачать</span>
+        <button class="btn ghost small" id="bulkDownloadBtn" type="button" title="Скачать выбранное одним ZIP-архивом" data-i18n-title="selection.download_hint">
+          <svg><use href="#i-download"></use></svg><span data-i18n="selection.download">Скачать</span>
         </button>
-        <button class="btn ghost small" id="bulkArchiveBtn" type="button" title="Создать ZIP-архив из выбранных объектов" hidden>
-          <svg><use href="#i-archive"></use></svg><span>В архив</span>
+        <button class="btn ghost small" id="bulkArchiveBtn" type="button" title="Создать ZIP-архив из выбранных объектов" data-i18n-title="selection.archive_hint" hidden>
+          <svg><use href="#i-archive"></use></svg><span data-i18n="selection.archive">В архив</span>
         </button>
         <button class="btn ghost small" id="bulkCopyBtn" type="button">
-          <svg><use href="#i-copy"></use></svg><span>Копировать</span>
+          <svg><use href="#i-copy"></use></svg><span data-i18n="selection.copy">Копировать</span>
         </button>
         <button class="btn ghost small" id="bulkCutBtn" type="button">
-          <svg><use href="#i-cut"></use></svg><span>Вырезать</span>
+          <svg><use href="#i-cut"></use></svg><span data-i18n="selection.cut">Вырезать</span>
         </button>
         <button class="btn danger small" id="bulkDeleteBtn" type="button">
-          <svg><use href="#i-trash"></use></svg><span>Удалить</span>
+          <svg><use href="#i-trash"></use></svg><span data-i18n="selection.delete">Удалить</span>
         </button>
-        <button class="btn primary small" id="selectionDoneBtn" type="button">Готово</button>
+        <button class="btn primary small" id="selectionDoneBtn" type="button" data-i18n="selection.done">Готово</button>
       </div>
     </div>
 
     <div class="browser" id="browser">
-      <aside class="tree-panel" id="treePanel" aria-label="Дерево папок">
+      <aside class="tree-panel" id="treePanel" aria-label="Дерево папок" data-i18n-aria-label="tree.aria">
         <div class="tree-head">
-          <span class="tree-title"><svg><use href="#i-folder"></use></svg><span>Папки</span></span>
-          <button class="icon-btn tiny tree-close" id="treeClose" type="button" title="Закрыть" aria-label="Закрыть дерево папок">
+          <span class="tree-title"><svg><use href="#i-folder"></use></svg><span data-i18n="tree.title">Папки</span></span>
+          <button class="icon-btn tiny tree-close" id="treeClose" type="button" title="Закрыть" aria-label="Закрыть дерево папок" data-i18n-title="common.close" data-i18n-aria-label="toolbar.tree_close">
             <svg><use href="#i-close"></use></svg>
           </button>
         </div>
-        <div class="tree-list" id="treeList" role="tree" aria-label="Папки"></div>
+        <div class="tree-list" id="treeList" role="tree" aria-label="Папки" data-i18n-aria-label="tree.aria"></div>
       </aside>
       <div class="tree-backdrop" id="treeBackdrop" hidden></div>
 
@@ -220,16 +221,16 @@
     <footer class="footer">
       <span class="footer-brand">hlfs</span>
       <span class="footer-hints">
-        <span class="hint"><kbd>/</kbd> поиск</span>
-        <span class="hint"><kbd>R</kbd> обновить</span>
+        <span class="hint"><kbd>/</kbd> <span data-i18n="search.hint">поиск</span></span>
+        <span class="hint"><kbd>R</kbd> <span data-i18n="toolbar.refresh_hint">обновить</span></span>
       </span>
     </footer>
   </main>
 
   <!-- Login -->
   <div class="modal-backdrop" id="loginModal" hidden>
-    <div class="modal login-modal" role="dialog" aria-modal="true" aria-label="Вход">
-      <button class="modal-close" type="button" data-close aria-label="Закрыть">
+    <div class="modal login-modal" role="dialog" aria-modal="true" aria-label="Вход" data-i18n-aria-label="login.title">
+      <button class="modal-close" type="button" data-close aria-label="Закрыть" data-i18n-aria-label="common.close">
         <svg><use href="#i-close"></use></svg>
       </button>
       <div class="login-art">
@@ -238,25 +239,25 @@
       </div>
       <form id="loginForm" novalidate>
         <label class="field">
-          <span>Логин</span>
+          <span data-i18n="login.username">Логин</span>
           <span class="input-wrap">
             <svg><use href="#i-user"></use></svg>
             <input id="loginUser" name="username" type="text" autocomplete="username" placeholder="admin" required>
           </span>
         </label>
         <label class="field">
-          <span>Пароль</span>
+          <span data-i18n="login.password">Пароль</span>
           <span class="input-wrap">
             <svg><use href="#i-key"></use></svg>
             <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
-            <button class="pass-toggle" id="passToggle" type="button" aria-label="Показать пароль">
+            <button class="pass-toggle" id="passToggle" type="button" aria-label="Показать пароль" data-i18n-aria-label="login.show_password">
               <svg><use href="#i-eye"></use></svg>
             </button>
           </span>
         </label>
         <div class="form-error" id="loginError" hidden></div>
         <button class="btn primary wide" id="loginSubmit" type="submit">
-          <span class="btn-label">Войти</span>
+          <span class="btn-label" data-i18n="login.submit">Войти</span>
           <span class="spinner" hidden></span>
         </button>
       </form>
@@ -266,53 +267,53 @@
   <!-- Change / reset password -->
   <div class="modal-backdrop" id="passwordModal" hidden>
     <div class="modal small-modal password-modal" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
-      <button class="modal-close" type="button" data-close aria-label="Закрыть">
+      <button class="modal-close" type="button" data-close aria-label="Закрыть" data-i18n-aria-label="common.close">
         <svg><use href="#i-close"></use></svg>
       </button>
       <div class="password-head">
         <span class="password-icon"><svg><use href="#i-key"></use></svg></span>
         <div>
-          <h2 id="passwordTitle">Смена пароля</h2>
-          <p class="muted" id="passwordSubtitle">Введите текущий и новый пароль</p>
+          <h2 id="passwordTitle" data-i18n="password.title_change">Смена пароля</h2>
+          <p class="muted" id="passwordSubtitle" data-i18n="password.subtitle_change">Введите текущий и новый пароль</p>
         </div>
       </div>
       <form id="passwordForm" novalidate>
         <label class="field" id="passwordCurrentField">
-          <span>Текущий пароль</span>
+          <span data-i18n="password.current">Текущий пароль</span>
           <span class="input-wrap">
             <svg><use href="#i-lock"></use></svg>
-            <input id="passwordCurrent" type="password" autocomplete="current-password" placeholder="Текущий пароль" maxlength="200" required>
-            <button class="pass-toggle" id="passwordCurrentToggle" type="button" aria-label="Показать пароль">
+            <input id="passwordCurrent" type="password" autocomplete="current-password" placeholder="Текущий пароль" maxlength="200" required data-i18n-placeholder="password.current_placeholder">
+            <button class="pass-toggle" id="passwordCurrentToggle" type="button" aria-label="Показать пароль" data-i18n-aria-label="login.show_password">
               <svg><use href="#i-eye"></use></svg>
             </button>
           </span>
         </label>
         <label class="field">
-          <span>Новый пароль</span>
+          <span data-i18n="password.new">Новый пароль</span>
           <span class="input-wrap">
             <svg><use href="#i-key"></use></svg>
-            <input id="passwordNew" type="password" autocomplete="new-password" placeholder="не короче 4 символов" maxlength="200" minlength="4" required>
-            <button class="pass-toggle" id="passwordNewToggle" type="button" aria-label="Показать пароль">
+            <input id="passwordNew" type="password" autocomplete="new-password" placeholder="не короче 4 символов" maxlength="200" minlength="4" required data-i18n-placeholder="password.new_placeholder">
+            <button class="pass-toggle" id="passwordNewToggle" type="button" aria-label="Показать пароль" data-i18n-aria-label="login.show_password">
               <svg><use href="#i-eye"></use></svg>
             </button>
           </span>
-          <small class="field-hint">Не короче 4 символов</small>
+          <small class="field-hint" data-i18n="password.hint">Не короче 4 символов</small>
         </label>
         <label class="field">
-          <span>Повторите пароль</span>
+          <span data-i18n="password.repeat">Повторите пароль</span>
           <span class="input-wrap">
             <svg><use href="#i-key"></use></svg>
-            <input id="passwordRepeat" type="password" autocomplete="new-password" placeholder="Повторите новый пароль" maxlength="200" minlength="4" required>
-            <button class="pass-toggle" id="passwordRepeatToggle" type="button" aria-label="Показать пароль">
+            <input id="passwordRepeat" type="password" autocomplete="new-password" placeholder="Повторите новый пароль" maxlength="200" minlength="4" required data-i18n-placeholder="password.repeat_placeholder">
+            <button class="pass-toggle" id="passwordRepeatToggle" type="button" aria-label="Показать пароль" data-i18n-aria-label="login.show_password">
               <svg><use href="#i-eye"></use></svg>
             </button>
           </span>
         </label>
         <div class="form-error" id="passwordError" hidden></div>
         <div class="modal-actions">
-          <button class="btn ghost" type="button" data-close>Отмена</button>
+          <button class="btn ghost" type="button" data-close data-i18n="common.cancel">Отмена</button>
           <button class="btn primary" id="passwordSubmit" type="submit">
-            <span class="btn-label">Сохранить</span>
+            <span class="btn-label" data-i18n="common.save">Сохранить</span>
           </button>
         </div>
       </form>
@@ -322,26 +323,26 @@
   <!-- Settings (admin only) -->
   <div class="modal-backdrop" id="settingsModal" hidden>
     <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-      <button class="modal-close" type="button" data-close aria-label="Закрыть">
+      <button class="modal-close" type="button" data-close aria-label="Закрыть" data-i18n-aria-label="common.close">
         <svg><use href="#i-close"></use></svg>
       </button>
       <div class="settings-head">
         <span class="settings-head-icon"><svg><use href="#i-settings"></use></svg></span>
         <div>
-          <h2 id="settingsTitle">Настройки</h2>
-          <p class="muted">Доступно только администратору</p>
+          <h2 id="settingsTitle" data-i18n="settings.title">Настройки</h2>
+          <p class="muted" data-i18n="settings.admin_only">Доступно только администратору</p>
         </div>
       </div>
-      <div class="settings-tabs" id="settingsTabs" role="tablist" aria-label="Разделы настроек">
+      <div class="settings-tabs" id="settingsTabs" role="tablist" aria-label="Разделы настроек" data-i18n-aria-label="settings.tabs">
         <button class="settings-tab is-active" id="settingsTabFiles" type="button" role="tab" aria-selected="true" aria-controls="settingsPanelFiles" data-settings-tab="files">
-          <svg><use href="#i-folder"></use></svg><span>Файлы</span>
+          <svg><use href="#i-folder"></use></svg><span data-i18n="settings.tab_files">Файлы</span>
         </button>
         <button class="settings-tab" id="settingsTabUsers" type="button" role="tab" aria-selected="false" aria-controls="settingsPanelUsers" tabindex="-1" data-settings-tab="users">
-          <svg><use href="#i-user"></use></svg><span>Пользователи</span>
+          <svg><use href="#i-user"></use></svg><span data-i18n="settings.tab_users">Пользователи</span>
           <span class="settings-tab-badge" id="settingsUsersBadge" hidden>0</span>
         </button>
         <button class="settings-tab" id="settingsTabUserAdd" type="button" role="tab" aria-selected="false" aria-controls="settingsPanelUserAdd" tabindex="-1" data-settings-tab="user-add">
-          <svg><use href="#i-plus"></use></svg><span>Добавить</span>
+          <svg><use href="#i-plus"></use></svg><span data-i18n="settings.tab_add">Добавить</span>
         </button>
       </div>
 
@@ -349,25 +350,25 @@
         <form id="settingsForm" novalidate>
           <section class="settings-section">
             <div class="settings-label-row">
-              <span class="settings-label"><svg><use href="#i-folder"></use></svg>Папка с файлами</span>
+              <span class="settings-label"><svg><use href="#i-folder"></use></svg><span data-i18n="settings.files_folder">Папка с файлами</span></span>
               <button class="btn ghost small" id="settingsBrowse" type="button">
-                <svg><use href="#i-folder"></use></svg><span>Обзор</span>
+                <svg><use href="#i-folder"></use></svg><span data-i18n="settings.browse">Обзор</span>
               </button>
             </div>
-            <p class="settings-hint">Выберите папку внутри хранилища, которая будет отображаться как корневая. Оставьте поле пустым, чтобы показывать всё хранилище.</p>
+            <p class="settings-hint" data-i18n="settings.files_hint">Выберите папку внутри хранилища, которая будет отображаться как корневая. Оставьте поле пустым, чтобы показывать всё хранилище.</p>
             <label class="field settings-field">
-              <span>Активная папка</span>
+              <span data-i18n="settings.active_folder">Активная папка</span>
               <span class="input-wrap">
                 <svg><use href="#i-folder"></use></svg>
-                <input id="settingsPath" type="text" autocomplete="off" spellcheck="false" placeholder="Всё хранилище">
+                <input id="settingsPath" type="text" autocomplete="off" spellcheck="false" placeholder="Всё хранилище" data-i18n-placeholder="settings.all_storage">
               </span>
             </label>
-            <p class="settings-preview">Будет использоваться: <code id="settingsPreview">/</code></p>
-            <p class="settings-meta">Хранилище: <code id="settingsStorage">/</code></p>
+            <p class="settings-preview"><span data-i18n="settings.preview">Будет использоваться:</span> <code id="settingsPreview">/</code></p>
+            <p class="settings-meta"><span data-i18n="settings.storage">Хранилище:</span> <code id="settingsStorage">/</code></p>
 
             <div class="folder-picker" id="folderPicker" hidden>
               <div class="picker-bar">
-                <button class="icon-btn tiny picker-up" id="pickerUp" type="button" title="На уровень выше" aria-label="На уровень выше">
+                <button class="icon-btn tiny picker-up" id="pickerUp" type="button" title="На уровень выше" aria-label="На уровень выше" data-i18n-title="settings.picker_up" data-i18n-aria-label="settings.picker_up">
                   <svg><use href="#i-arrow-up"></use></svg>
                 </button>
                 <div class="picker-crumbs" id="pickerCrumbs"></div>
@@ -375,7 +376,7 @@
               <div class="picker-list" id="pickerList"></div>
               <div class="picker-foot">
                 <button class="btn primary small" id="pickerChoose" type="button">
-                  <svg><use href="#i-check"></use></svg><span>Выбрать эту папку</span>
+                  <svg><use href="#i-check"></use></svg><span data-i18n="settings.choose_folder">Выбрать эту папку</span>
                 </button>
               </div>
             </div>
@@ -383,9 +384,9 @@
             <div class="form-error" id="settingsError" hidden></div>
           </section>
           <div class="modal-actions">
-            <button class="btn ghost" type="button" data-close>Отмена</button>
+            <button class="btn ghost" type="button" data-close data-i18n="common.cancel">Отмена</button>
             <button class="btn primary" id="settingsSave" type="submit">
-              <span class="btn-label">Сохранить</span>
+              <span class="btn-label" data-i18n="common.save">Сохранить</span>
             </button>
           </div>
         </form>
@@ -394,19 +395,19 @@
       <div class="settings-panel" id="settingsPanelUsers" role="tabpanel" aria-labelledby="settingsTabUsers" data-settings-panel="users" hidden>
         <section class="users-section users-list-section">
           <div class="settings-label-row">
-            <span class="settings-label"><svg><use href="#i-user"></use></svg>Пользователи</span>
+            <span class="settings-label"><svg><use href="#i-user"></use></svg><span data-i18n="users.title">Пользователи</span></span>
             <span class="users-count" id="usersCount">0</span>
           </div>
-          <p class="settings-hint">Пользователи могут входить и загружать файлы. Добавлять и удалять их может только администратор.</p>
+          <p class="settings-hint" data-i18n="users.hint">Пользователи могут входить и загружать файлы. Добавлять и удалять их может только администратор.</p>
           <div class="users-list" id="usersList" aria-live="polite"></div>
           <div class="users-pager" id="usersPager" hidden>
             <span class="users-range" id="usersRange"></span>
             <div class="users-page-controls">
-              <button class="icon-btn tiny" id="usersPrev" type="button" title="Предыдущая страница" aria-label="Предыдущая страница">
+              <button class="icon-btn tiny" id="usersPrev" type="button" title="Предыдущая страница" aria-label="Предыдущая страница" data-i18n-title="users.prev" data-i18n-aria-label="users.prev">
                 <svg><use href="#i-chevron-left"></use></svg>
               </button>
               <span class="users-page" id="usersPageLabel">1 / 1</span>
-              <button class="icon-btn tiny" id="usersNext" type="button" title="Следующая страница" aria-label="Следующая страница">
+              <button class="icon-btn tiny" id="usersNext" type="button" title="Следующая страница" aria-label="Следующая страница" data-i18n-title="users.next" data-i18n-aria-label="users.next">
                 <svg><use href="#i-chevron-right"></use></svg>
               </button>
             </div>
@@ -418,33 +419,33 @@
       <div class="settings-panel" id="settingsPanelUserAdd" role="tabpanel" aria-labelledby="settingsTabUserAdd" data-settings-panel="user-add" hidden>
         <section class="users-section user-add-section">
           <div class="settings-label-row">
-            <span class="settings-label"><svg><use href="#i-plus"></use></svg>Новый пользователь</span>
+            <span class="settings-label"><svg><use href="#i-plus"></use></svg><span data-i18n="users.add_title">Новый пользователь</span></span>
           </div>
-          <p class="settings-hint">Создайте учётную запись для входа и загрузки файлов. Логин должен быть уникальным.</p>
+          <p class="settings-hint" data-i18n="users.add_hint">Создайте учётную запись для входа и загрузки файлов. Логин должен быть уникальным.</p>
           <form class="user-form" id="userForm" novalidate>
             <label class="field">
-              <span>Логин</span>
+              <span data-i18n="users.login">Логин</span>
               <span class="input-wrap">
                 <svg><use href="#i-user"></use></svg>
-                <input id="userName" type="text" autocomplete="off" spellcheck="false" placeholder="например, ivan" maxlength="32" required>
+                <input id="userName" type="text" autocomplete="off" spellcheck="false" placeholder="например, ivan" maxlength="32" required data-i18n-placeholder="users.login_placeholder">
               </span>
-              <small class="field-hint">2–32 символа: буквы, цифры, точка, _ или -</small>
+              <small class="field-hint" data-i18n="users.login_hint">2–32 символа: буквы, цифры, точка, _ или -</small>
             </label>
             <label class="field">
-              <span>Пароль</span>
+              <span data-i18n="users.password">Пароль</span>
               <span class="input-wrap">
                 <svg><use href="#i-key"></use></svg>
-                <input id="userPass" type="password" autocomplete="new-password" placeholder="не короче 4 символов" maxlength="200" minlength="4" required>
-                <button class="pass-toggle" id="userPassToggle" type="button" aria-label="Показать пароль">
+                <input id="userPass" type="password" autocomplete="new-password" placeholder="не короче 4 символов" maxlength="200" minlength="4" required data-i18n-placeholder="users.password_placeholder">
+                <button class="pass-toggle" id="userPassToggle" type="button" aria-label="Показать пароль" data-i18n-aria-label="login.show_password">
                   <svg><use href="#i-eye"></use></svg>
                 </button>
               </span>
-              <small class="field-hint">Не короче 4 символов</small>
+              <small class="field-hint" data-i18n="users.password_hint">Не короче 4 символов</small>
             </label>
             <div class="form-error user-form-error" id="userFormError" hidden></div>
             <div class="user-form-actions">
               <button class="btn primary small" id="userAddBtn" type="submit">
-                <svg><use href="#i-plus"></use></svg><span>Добавить</span>
+                <svg><use href="#i-plus"></use></svg><span data-i18n="users.add">Добавить</span>
               </button>
             </div>
           </form>
@@ -460,18 +461,18 @@
         <div class="preview-title">
           <span class="preview-icon" id="previewIcon"><svg><use href="#i-file"></use></svg></span>
           <div>
-            <h3 id="previewName">Файл</h3>
+            <h3 id="previewName" data-i18n="preview.file">Файл</h3>
             <p id="previewMeta" class="muted"></p>
           </div>
         </div>
         <div class="preview-actions">
           <button class="btn ghost small" id="previewCopy" type="button" hidden>
-            <svg><use href="#i-copy"></use></svg><span>Копировать</span>
+            <svg><use href="#i-copy"></use></svg><span data-i18n="preview.copy">Копировать</span>
           </button>
           <a class="btn primary small" id="previewDownload" href="#" download>
-            <svg><use href="#i-download"></use></svg><span>Скачать</span>
+            <svg><use href="#i-download"></use></svg><span data-i18n="preview.download">Скачать</span>
           </a>
-          <button class="icon-btn" type="button" data-close aria-label="Закрыть">
+          <button class="icon-btn" type="button" data-close aria-label="Закрыть" data-i18n-aria-label="common.close">
             <svg><use href="#i-close"></use></svg>
           </button>
         </div>
@@ -483,14 +484,14 @@
   <!-- Create folder / rename -->
   <div class="modal-backdrop" id="actionModal" hidden>
     <div class="modal small-modal" role="dialog" aria-modal="true" aria-labelledby="actionTitle">
-      <button class="modal-close" type="button" data-close aria-label="Закрыть">
+      <button class="modal-close" type="button" data-close aria-label="Закрыть" data-i18n-aria-label="common.close">
         <svg><use href="#i-close"></use></svg>
       </button>
-      <h2 id="actionTitle">Новая папка</h2>
-      <p class="muted" id="actionSubtitle">Введите название папки</p>
+      <h2 id="actionTitle" data-i18n="action.new_folder">Новая папка</h2>
+      <p class="muted" id="actionSubtitle" data-i18n="action.mkdir_subtitle">Введите название папки</p>
       <form id="actionForm" novalidate>
         <label class="field">
-          <span id="actionLabel">Название</span>
+          <span id="actionLabel" data-i18n="action.name_label">Название</span>
           <span class="input-wrap">
             <svg><use href="#i-edit"></use></svg>
             <input id="actionInput" type="text" autocomplete="off" required maxlength="255">
@@ -498,8 +499,8 @@
         </label>
         <div class="form-error" id="actionError" hidden></div>
         <div class="modal-actions">
-          <button class="btn ghost" type="button" data-close>Отмена</button>
-          <button class="btn primary" id="actionSubmit" type="submit">Создать</button>
+          <button class="btn ghost" type="button" data-close data-i18n="common.cancel">Отмена</button>
+          <button class="btn primary" id="actionSubmit" type="submit" data-i18n="action.create">Создать</button>
         </div>
       </form>
     </div>
@@ -509,20 +510,20 @@
   <div class="modal-backdrop" id="confirmModal" hidden>
     <div class="modal small-modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
       <div class="warn-icon"><svg><use href="#i-trash"></use></svg></div>
-      <h2 id="confirmTitle">Удалить файл?</h2>
+      <h2 id="confirmTitle" data-i18n="confirm.delete_file">Удалить файл?</h2>
       <p class="muted" id="confirmText"></p>
       <div class="modal-actions">
-        <button class="btn ghost" type="button" data-close>Отмена</button>
-        <button class="btn danger" id="confirmOk" type="button">Удалить</button>
+        <button class="btn ghost" type="button" data-close data-i18n="common.cancel">Отмена</button>
+        <button class="btn danger" id="confirmOk" type="button" data-i18n="common.delete">Удалить</button>
       </div>
     </div>
   </div>
 
   <!-- Upload queue -->
-  <aside class="upload-panel" id="uploadPanel" hidden aria-label="Очередь загрузки">
+  <aside class="upload-panel" id="uploadPanel" hidden aria-label="Очередь загрузки" data-i18n-aria-label="upload.panel">
     <div class="upload-head">
-      <span class="upload-title"><svg><use href="#i-upload"></use></svg><b>Загрузка</b><span id="uploadSummary"></span></span>
-      <button class="icon-btn tiny" id="uploadClose" type="button" aria-label="Свернуть">
+      <span class="upload-title"><svg><use href="#i-upload"></use></svg><b data-i18n="upload.title">Загрузка</b><span id="uploadSummary"></span></span>
+      <button class="icon-btn tiny" id="uploadClose" type="button" aria-label="Свернуть" data-i18n-aria-label="upload.collapse">
         <svg><use href="#i-close"></use></svg>
       </button>
     </div>
@@ -532,14 +533,15 @@
   <div class="drop-overlay" id="dropOverlay" hidden aria-hidden="true">
     <div class="drop-card">
       <div class="drop-art"><svg><use href="#i-upload"></use></svg></div>
-      <h2>Отпустите файлы</h2>
-      <p id="dropHint">Они будут загружены в текущую папку</p>
+      <h2 data-i18n="drop.title">Отпустите файлы</h2>
+      <p id="dropHint" data-i18n="drop.hint">Они будут загружены в текущую папку</p>
     </div>
   </div>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <input type="file" id="fileInput" multiple hidden>
 
+  <script src="/static/i18n.js" defer></script>
   <script src="/static/app.js" defer></script>
 </body>
 </html>

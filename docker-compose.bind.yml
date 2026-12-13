@@ -30,6 +30,7 @@ services:
       HLFS_SESSION_DAYS: "${HLFS_SESSION_DAYS:-7}"
       HLFS_MAX_UPLOAD: "${HLFS_MAX_UPLOAD:-2147483648}"
       HLFS_SHOW_HIDDEN: "${HLFS_SHOW_HIDDEN:-0}"
+      HLFS_LANGUAGE: "${HLFS_LANGUAGE:-ru}"
     volumes:
       - "${HLFS_FILES_DIR:-./files}:/data"
       - "${HLFS_STATE_DIR:-./state}:/state"

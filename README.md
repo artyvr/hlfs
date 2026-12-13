@@ -4,6 +4,8 @@ hlfs (HTTP/home local file server) is a self-hosted file browser and upload
 server with a modern dark/light UI. It runs on the Python standard library
 alone, stores its state in SQLite and is small enough to read in an afternoon.
 
+**English** · [Русский](README.ru.md)
+
 ![hlfs file browser](docs/preview-dark.png)
 
 ## Features
@@ -27,6 +29,8 @@ alone, stores its state in SQLite and is small enough to read in an afternoon.
 - Admin can switch the active storage folder and manage accounts.
 - Every user can change their own password; admins can reset user passwords.
 - Password policy, login rate limiting and HMAC-signed session cookies.
+- Russian and English interface, switchable in the header and remembered per
+  browser; a new language is one JSON file in `static/locales/`.
 
 **Operations**
 - SQLite state (WAL mode) with automatic one-time import of legacy JSON state.
@@ -90,6 +94,7 @@ All options are environment variables:
 | `HLFS_MAX_UPLOAD` | `2147483648` | Maximum request body in bytes (2 GiB) |
 | `HLFS_SITE_NAME` | `hlfs` | Site name exposed by the settings API (not shown by the bundled UI) |
 | `HLFS_SHOW_HIDDEN` | `0` | Set to `1` to show dot-files |
+| `HLFS_LANGUAGE` | `ru` | Default language for server-side messages (API errors); must match a catalog in `static/locales/` |
 | `HLFS_DB_FILE` | `HLFS_SETTINGS_FILE` with `.sqlite3` | SQLite database with users, admin password and settings |
 | `HLFS_SECRET_FILE` | `/var/lib/hlfs/secret.key` | Key used to sign session cookies |
 | `HLFS_SETTINGS_FILE` | `/var/lib/hlfs/settings.json` | Legacy JSON state, imported once on first start |
@@ -101,6 +106,46 @@ existing password. Use the UI (or reset the database) instead.
 > The server itself and the Compose stack default to port `8080`. The systemd
 > installer and `hlfs.env.example` default to port `80`, which the unit can bind
 > through `CAP_NET_BIND_SERVICE`.
+
+## Interface languages
+
+The bundled interface ships with Russian (primary) and English. The language
+button in the header switches instantly and the choice is remembered in
+`localStorage`; a first-time visitor gets their browser language when it is
+available, otherwise the server default (`HLFS_LANGUAGE`, `ru`).
+
+Translations live in `static/locales/<code>.json` and are discovered at runtime
+through `GET /api/languages`. Each file is a flat key/value catalog with a
+`_meta` block:
+
+```json
+{
+  "_meta": {
+    "code": "de",
+    "name": "Deutsch",
+    "english_name": "German",
+    "dir": "ltr"
+  },
+  "files.empty_title": "Der Ordner ist leer",
+  "files.today": "Heute, {time}",
+  "upload.uploaded.one": "Die Datei wurde hochgeladen",
+  "upload.uploaded.other": "{count} Dateien hochgeladen"
+}
+```
+
+- Keys are flat (`files.empty_title`) and `{placeholders}` are filled at runtime.
+- Plurals use `Intl.PluralRules` suffixes: `upload.uploaded.one`, `.few`,
+  `.many`, `.other`. Provide the forms your language needs; missing forms fall
+  back to `.other`, then to English.
+- The UI translates API errors by their stable `code`; the server's own
+  `error` text (in `HLFS_LANGUAGE`) is only a fallback for scripts and older
+  clients.
+
+To add a language, copy `static/locales/en.json`, rename it to the language code
+(for example `de.json`), translate the values, set `_meta`, and restart the
+server. No code changes are needed — the language appears in the switcher, and
+setting `HLFS_LANGUAGE` to its code makes the server answer with it. Keep the
+same keys as `en.json`; the test suite checks that all catalogs stay in sync.
 
 ## Clean server install (Linux + systemd)
 
@@ -289,6 +334,7 @@ The UI is a static client over a small JSON API. Paths are relative to
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/healthz` | Liveness probe |
+| `GET` | `/api/languages` | Available interface languages and the server default |
 | `GET` | `/api/session` | Current session and role |
 | `GET` | `/api/list?path=` | Folder listing, counts and disk usage |
 | `GET` | `/api/raw?path=` / `/api/text?path=` | Raw file / text preview |
@@ -314,6 +360,8 @@ static/                     vanilla HTML/CSS/JS client
   index.html                page and SVG sprite
   app.js                    UI logic
   style.css                 themes and layout
+  i18n.js                   locale loading, formatting and the language switcher
+  locales/                  one JSON catalog per interface language (ru, en)
   theme.js                  early theme bootstrap
   favicon.svg
 test_hlfs.py                backend end-to-end tests
@@ -337,6 +385,7 @@ python3 test_hlfs.py
 
 `test_hlfs.py` covers browsing, auth, uploads, downloads, archive operations,
 bulk actions, user management, password changes and the JSON→SQLite migration.
+It also checks the language API, catalog key parity and the static i18n keys.
 It starts its own server on a temporary directory and does not touch real data.
 The GitHub Actions workflow runs it on Python 3.11, 3.12 and 3.13, checks the
 shell scripts and smoke-tests the Docker image.

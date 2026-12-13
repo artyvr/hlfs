@@ -5,6 +5,11 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
+  const i18n = window.hlfsI18n;
+  const t = (key, params) => i18n.t(key, params);
+  const tp = (key, count, params) => i18n.tp(key, count, params);
+  const MIN_PASSWORD = 4;
+
   const els = {
     authArea: $('#authArea'),
     searchInput: $('#searchInput'),
@@ -173,20 +178,20 @@
     {
       kind: 'image',
       icon: 'image',
-      label: 'Изображение',
+      labelKey: 'files.type.image',
       exts: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif', 'tif', 'tiff', 'heic'],
     },
-    { kind: 'video', icon: 'video', label: 'Видео', exts: ['mp4', 'webm', 'mov', 'mkv', 'avi', 'm4v', 'ogv', 'wmv', 'flv'] },
-    { kind: 'audio', icon: 'audio', label: 'Аудио', exts: ['mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac', 'opus', 'wma', 'aiff'] },
-    { kind: 'pdf', icon: 'pdf', label: 'PDF', exts: ['pdf'] },
-    { kind: 'doc', icon: 'file-text', label: 'Документ', exts: ['doc', 'docx', 'odt', 'rtf', 'pages'] },
-    { kind: 'sheet', icon: 'sheet', label: 'Таблица', exts: ['xls', 'xlsx', 'ods', 'csv', 'numbers'] },
-    { kind: 'slide', icon: 'slide', label: 'Презентация', exts: ['ppt', 'pptx', 'odp', 'key'] },
-    { kind: 'archive', icon: 'archive', label: 'Архив', exts: ['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz', 'zst', 'iso'] },
+    { kind: 'video', icon: 'video', labelKey: 'files.type.video', exts: ['mp4', 'webm', 'mov', 'mkv', 'avi', 'm4v', 'ogv', 'wmv', 'flv'] },
+    { kind: 'audio', icon: 'audio', labelKey: 'files.type.audio', exts: ['mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac', 'opus', 'wma', 'aiff'] },
+    { kind: 'pdf', icon: 'pdf', labelKey: 'files.type.pdf', exts: ['pdf'] },
+    { kind: 'doc', icon: 'file-text', labelKey: 'files.type.document', exts: ['doc', 'docx', 'odt', 'rtf', 'pages'] },
+    { kind: 'sheet', icon: 'sheet', labelKey: 'files.type.sheet', exts: ['xls', 'xlsx', 'ods', 'csv', 'numbers'] },
+    { kind: 'slide', icon: 'slide', labelKey: 'files.type.slides', exts: ['ppt', 'pptx', 'odp', 'key'] },
+    { kind: 'archive', icon: 'archive', labelKey: 'files.type.archive', exts: ['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz', 'zst', 'iso'] },
     {
       kind: 'code',
       icon: 'code',
-      label: 'Код',
+      labelKey: 'files.type.code',
       exts: ['js', 'mjs', 'cjs', 'ts', 'jsx', 'tsx', 'py', 'go', 'rs', 'java', 'c', 'cpp', 'h', 'hpp', 'css', 'scss', 'html', 'htm', 'json', 'yml', 'yaml', 'sh', 'bash', 'sql', 'php', 'rb', 'toml', 'xml', 'ini', 'conf', 'env', 'md', 'txt', 'log', 'srt', 'vue', 'svelte', 'dockerfile'],
     },
   ];
@@ -239,7 +244,7 @@
     const button = $('#themeBtn');
     if (!button) return;
     const light = currentTheme() === 'light';
-    const label = light ? 'Включить тёмную тему' : 'Включить светлую тему';
+    const label = t(light ? 'theme.enable_dark' : 'theme.enable_light');
     button.innerHTML = icon(light ? 'moon' : 'sun');
     button.title = label;
     button.setAttribute('aria-label', label);
@@ -259,32 +264,15 @@
   }
 
   function formatBytes(bytes) {
-    if (!bytes || bytes < 1) return '0\u00A0Б';
-    const units = ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ', 'ПБ'];
-    const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
-    const value = bytes / Math.pow(1024, index);
-    const digits = value >= 100 ? 0 : value >= 10 ? 1 : 1;
-    return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: digits }).format(value)}\u00A0${units[index]}`;
+    return i18n.formatBytes(bytes);
   }
 
-  const dayFmt = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
-  const timeFmt = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
-
   function formatDate(timestamp) {
-    const date = new Date(timestamp * 1000);
-    if (Number.isNaN(date.getTime())) return '';
-    const now = new Date();
-    const yesterday = new Date(now);
-    yesterday.setDate(now.getDate() - 1);
-    const time = timeFmt.format(date);
-    if (date.toDateString() === now.toDateString()) return `Сегодня, ${time}`;
-    if (date.toDateString() === yesterday.toDateString()) return `Вчера, ${time}`;
-    if (date.getFullYear() === now.getFullYear()) return `${dayFmt.format(date)}, ${time}`;
-    return `${dayFmt.format(date)} ${date.getFullYear()}`;
+    return i18n.formatDate(timestamp);
   }
 
   function formatPercent(value) {
-    return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(value)}%`;
+    return i18n.formatPercent(value);
   }
 
   function joinPath(base, name) {
@@ -293,7 +281,7 @@
 
   function lastSegment(path) {
     const parts = path.split('/').filter(Boolean);
-    return parts.length ? parts[parts.length - 1] : 'Хранилище';
+    return parts.length ? parts[parts.length - 1] : t('root.name');
   }
 
   function encodePath(path) {
@@ -325,12 +313,18 @@
   }
 
   function infoFor(entry) {
-    if (entry.type === 'dir') return { kind: 'dir', icon: 'folder', label: 'Папка' };
+    if (entry.type === 'dir') {
+      return { kind: 'dir', icon: 'folder', label: t('files.folder') };
+    }
     const ext = (entry.ext || '').toLowerCase();
     for (const group of EXT_GROUPS) {
-      if (group.exts.includes(ext)) return group;
+      if (group.exts.includes(ext)) return { ...group, label: t(group.labelKey) };
     }
-    return { kind: 'file', icon: 'file', label: ext ? ext.toUpperCase() : 'Файл' };
+    return {
+      kind: 'file',
+      icon: 'file',
+      label: ext ? ext.toUpperCase() : t('files.file'),
+    };
   }
 
   function previewKind(entry) {
@@ -422,8 +416,18 @@
       /* ignore empty/non-json responses */
     }
     if (!response.ok) {
-      const error = new Error((data && data.error) || `Ошибка ${response.status}`);
+      const code = data && data.code;
+      const params = data && data.params;
+      const error = new Error(
+        i18n.errorText(
+          code,
+          params,
+          (data && data.error) || t('common.error', { status: response.status })
+        )
+      );
       error.status = response.status;
+      error.code = code;
+      error.params = params;
       throw error;
     }
     return data;
@@ -621,7 +625,7 @@
     els.loginError.hidden = true;
     const label = $('.btn-label', els.loginSubmit);
     const spinner = $('.spinner', els.loginSubmit);
-    if (label) label.textContent = 'Войти';
+    if (label) label.textContent = t('login.submit');
     if (spinner) spinner.hidden = true;
     els.loginSubmit.disabled = false;
     const lastName = storageGet('hlfs:user');
@@ -635,6 +639,28 @@
 
   // ------------------------------------------------------------------ auth
 
+  function languageSwitcherHTML() {
+    const languages = i18n.languages;
+    if (languages.length < 2) return '';
+    const active = languages.find((language) => language.code === i18n.locale) || languages[0];
+    const options = languages
+      .map((language) => {
+        const selected = language.code === active.code;
+        return `<button class="lang-option${selected ? ' is-active' : ''}" type="button" role="option" data-lang="${esc(language.code)}" aria-selected="${selected ? 'true' : 'false'}" title="${esc(language.englishName)}" tabindex="${selected ? '0' : '-1'}">
+          <span class="lang-name">${esc(language.name)}</span>
+          <span class="lang-code">${esc(language.code.toUpperCase())}</span>${selected ? icon('check') : ''}
+        </button>`;
+      })
+      .join('');
+    const label = esc(t('auth.language'));
+    return `<div class="lang-wrap" id="langWrap">
+      <button class="icon-btn lang-btn" id="langBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="langMenu" title="${label}" aria-label="${label}">
+        ${icon('globe')}<span class="lang-code">${esc(active.code.toUpperCase())}</span>
+      </button>
+      <div class="sort-menu lang-menu" id="langMenu" role="listbox" aria-label="${label}" hidden>${options}</div>
+    </div>`;
+  }
+
   function renderAuth() {
     if (state.auth) {
       const isAdmin = state.role === 'admin';
@@ -642,33 +668,80 @@
       els.authArea.innerHTML = `
         <div class="user-chip" title="${esc(state.user || '')}">
           <span class="avatar">${esc(initial)}</span>
-          <span class="user-meta"><b>${esc(state.user || '')}</b><small>${isAdmin ? 'администратор' : 'пользователь'}</small></span>
+          <span class="user-meta"><b>${esc(state.user || '')}</b><small>${esc(t(isAdmin ? 'auth.admin' : 'auth.user'))}</small></span>
         </div>
-        <button class="icon-btn" id="passwordBtn" type="button" title="Сменить пароль" aria-label="Сменить пароль">${icon('key')}</button>
-        ${isAdmin ? `<button class="icon-btn" id="settingsBtn" type="button" title="Настройки" aria-label="Настройки">${icon('settings')}</button>` : ''}
+        <button class="icon-btn" id="passwordBtn" type="button" title="${esc(t('auth.change_password'))}" aria-label="${esc(t('auth.change_password'))}">${icon('key')}</button>
+        ${isAdmin ? `<button class="icon-btn" id="settingsBtn" type="button" title="${esc(t('auth.settings'))}" aria-label="${esc(t('auth.settings'))}">${icon('settings')}</button>` : ''}
+        ${languageSwitcherHTML()}
         <button class="icon-btn theme-toggle" id="themeBtn" type="button"></button>
-        <button class="icon-btn" id="logoutBtn" type="button" title="Выйти" aria-label="Выйти">${icon('logout')}</button>`;
+        <button class="icon-btn" id="logoutBtn" type="button" title="${esc(t('auth.logout'))}" aria-label="${esc(t('auth.logout'))}">${icon('logout')}</button>`;
     } else {
       els.authArea.innerHTML = `
+        ${languageSwitcherHTML()}
         <button class="icon-btn theme-toggle" id="themeBtn" type="button"></button>
         <button class="btn primary" id="loginBtn" type="button">
-          ${icon('login')}<span>Войти</span>
+          ${icon('login')}<span>${esc(t('auth.login'))}</span>
         </button>`;
     }
     syncThemeButton();
   }
 
+  function closeLanguageMenu(returnFocus = false) {
+    const menu = $('#langMenu');
+    const button = $('#langBtn');
+    if (!menu) return;
+    const wasOpen = !menu.hidden;
+    menu.hidden = true;
+    if (button) {
+      button.setAttribute('aria-expanded', 'false');
+      button.classList.remove('is-active');
+      if (returnFocus && wasOpen) button.focus({ preventScroll: true });
+    }
+  }
+
+  function openLanguageMenu() {
+    const menu = $('#langMenu');
+    const button = $('#langBtn');
+    if (!menu || !menu.hidden) return;
+    menu.hidden = false;
+    if (button) {
+      button.setAttribute('aria-expanded', 'true');
+      button.classList.add('is-active');
+    }
+    const active = $('.lang-option.is-active', menu) || $('.lang-option', menu);
+    if (active) active.focus({ preventScroll: true });
+  }
+
+  function toggleLanguageMenu() {
+    const menu = $('#langMenu');
+    if (!menu) return;
+    if (menu.hidden) openLanguageMenu();
+    else closeLanguageMenu(true);
+  }
+
+  function refreshLanguage() {
+    i18n.applyStatic();
+    buildSortMenu();
+    renderAll();
+    renderTree();
+    applyTreeVisibility();
+    if (state.auth && state.users.length) renderUsersPage();
+  }
+
   function applyAuthState() {
     const clip = state.clipboard;
     const clipCount = clip && Array.isArray(clip.items) ? clip.items.length : 0;
-    const clipVerb = clip && clip.mode === 'cut' ? 'Переместить' : 'Вставить';
-    const clipTarget = clipCount === 1 ? `«${clip.items[0].name}»` : `${clipCount} объектов`;
+    const clipVerb = t(clip && clip.mode === 'cut' ? 'clip.move' : 'toolbar.paste');
+    const clipTarget =
+      clipCount === 1
+        ? `«${clip.items[0].name}»`
+        : t('clip.objects', { count: clipCount });
     els.uploadBtn.hidden = !state.auth;
     els.newFolderBtn.hidden = !state.auth;
     els.pasteBtn.hidden = !state.auth || !clipCount;
     els.pasteBtn.title = clipCount
-      ? `${clipVerb} ${clipTarget} в текущую папку`
-      : 'Вставить скопированное в текущую папку';
+      ? t('toolbar.paste_items', { verb: clipVerb, target: clipTarget })
+      : t('toolbar.paste_hint');
     els.actionGroup.hidden = !state.auth;
     els.bulkArchiveBtn.hidden = !state.auth;
     els.bulkCopyBtn.hidden = !state.auth;
@@ -686,14 +759,14 @@
     const password = els.loginPass.value;
     els.loginError.hidden = true;
     if (!username || !password) {
-      els.loginError.textContent = 'Введите логин и пароль';
+      els.loginError.textContent = t('login.missing');
       els.loginError.hidden = false;
       return;
     }
     const label = $('.btn-label', els.loginSubmit);
     const spinner = $('.spinner', els.loginSubmit);
     els.loginSubmit.disabled = true;
-    if (label) label.textContent = 'Проверяем…';
+    if (label) label.textContent = t('login.submitting');
     if (spinner) spinner.hidden = false;
     try {
       const data = await api('/api/login', {
@@ -706,7 +779,7 @@
       storageSet('hlfs:user', state.user);
       els.loginForm.reset();
       closeModal(els.loginModal);
-      toast(`Добро пожаловать, ${state.user}`, 'success');
+      toast(t('auth.welcome', { name: state.user }), 'success');
       await load(state.path, { silent: true, updateHash: false });
     } catch (error) {
       els.loginError.textContent = error.message;
@@ -714,7 +787,7 @@
       els.loginPass.select();
     } finally {
       els.loginSubmit.disabled = false;
-      if (label) label.textContent = 'Войти';
+      if (label) label.textContent = t('login.submit');
       if (spinner) spinner.hidden = true;
     }
   }
@@ -730,7 +803,7 @@
     state.user = null;
     state.role = null;
     state.clipboard = null;
-    toast('Вы вышли из системы', 'info');
+    toast(t('auth.logged_out'), 'info');
     await load(state.path, { silent: true, updateHash: false });
   }
 
@@ -765,7 +838,7 @@
     els.settingsError.hidden = true;
     els.folderPicker.hidden = true;
     els.settingsSave.disabled = false;
-    els.settingsSave.textContent = 'Сохранить';
+    els.settingsSave.textContent = t('common.save');
     els.settingsPath.value = '';
     updateSettingsPreview();
     openModal(els.settingsModal);
@@ -795,7 +868,7 @@
 
   function pickerCrumbsHTML(path) {
     const parts = path ? path.split('/').filter(Boolean) : [];
-    let html = `<button class="picker-crumb ${parts.length ? '' : 'is-current'}" type="button" data-picker="" title="Хранилище">${icon('home')}<span>Хранилище</span></button>`;
+    let html = `<button class="picker-crumb ${parts.length ? '' : 'is-current'}" type="button" data-picker="" title="${esc(t('root.name'))}">${icon('home')}<span>${esc(t('root.name'))}</span></button>`;
     parts.forEach((part, index) => {
       const target = parts.slice(0, index + 1).join('/');
       const current = index === parts.length - 1;
@@ -816,7 +889,7 @@
       els.pickerUp.disabled = data.parent === null;
       els.pickerUp.dataset.path = data.parent === null ? '' : data.parent;
       if (!data.dirs.length) {
-        els.pickerList.innerHTML = `<div class="picker-empty">${data.path ? 'Вложенных папок нет' : 'В хранилище пока нет папок'}</div>`;
+        els.pickerList.innerHTML = `<div class="picker-empty">${esc(t(data.path ? 'settings.no_subfolders' : 'settings.no_folders'))}</div>`;
       } else {
         els.pickerList.innerHTML = data.dirs
           .map(
@@ -841,7 +914,7 @@
     const changed = value !== state.settingsFilesDir;
     const label = els.settingsSave.textContent;
     els.settingsSave.disabled = true;
-    els.settingsSave.textContent = 'Сохраняем…';
+    els.settingsSave.textContent = t('common.saving');
     try {
       const data = await api('/api/settings', {
         method: 'POST',
@@ -849,7 +922,7 @@
       });
       state.settingsFilesDir = data.files_dir || '';
       closeModal(els.settingsModal);
-      toast('Настройки сохранены', 'success');
+      toast(t('settings.saved'), 'success');
       if (changed) {
         state.path = '';
         resetTree();
@@ -871,7 +944,10 @@
     if (!input || !button) return;
     input.type = visible ? 'text' : 'password';
     button.innerHTML = icon(visible ? 'eye-off' : 'eye');
-    button.setAttribute('aria-label', visible ? 'Скрыть пароль' : 'Показать пароль');
+    button.setAttribute(
+      'aria-label',
+      t(visible ? 'login.hide_password' : 'login.show_password')
+    );
   }
 
   function setUserPassVisible(visible) {
@@ -883,7 +959,7 @@
     els.passwordError.hidden = true;
     els.passwordSubmit.disabled = false;
     const label = $('.btn-label', els.passwordSubmit);
-    if (label) label.textContent = 'Сохранить';
+    if (label) label.textContent = t('common.save');
     setPassVisible(els.passwordCurrent, els.passwordCurrentToggle, false);
     setPassVisible(els.passwordNew, els.passwordNewToggle, false);
     setPassVisible(els.passwordRepeat, els.passwordRepeatToggle, false);
@@ -895,13 +971,15 @@
     state.passwordUser = isReset ? username : state.user || '';
     resetPasswordForm();
     if (isReset) {
-      els.passwordTitle.textContent = 'Сброс пароля';
-      els.passwordSubtitle.textContent = `Задайте новый пароль для пользователя «${state.passwordUser}»`;
+      els.passwordTitle.textContent = t('password.title_reset');
+      els.passwordSubtitle.textContent = t('password.subtitle_reset', {
+        name: state.passwordUser,
+      });
       els.passwordCurrentField.hidden = true;
       els.passwordCurrent.required = false;
     } else {
-      els.passwordTitle.textContent = 'Смена пароля';
-      els.passwordSubtitle.textContent = 'Введите текущий и новый пароль';
+      els.passwordTitle.textContent = t('password.title_change');
+      els.passwordSubtitle.textContent = t('password.subtitle_change');
       els.passwordCurrentField.hidden = false;
       els.passwordCurrent.required = true;
     }
@@ -923,13 +1001,13 @@
       els.passwordError.textContent = message;
       els.passwordError.hidden = false;
     };
-    if (!isReset && !current) return fail('Введите текущий пароль');
-    if (!next) return fail('Введите новый пароль');
-    if (next.length < 4) return fail('Пароль должен быть не короче 4 символов');
-    if (next !== repeat) return fail('Пароли не совпадают');
+    if (!isReset && !current) return fail(t('password.enter_current'));
+    if (!next) return fail(t('password.enter_new'));
+    if (next.length < MIN_PASSWORD) return fail(t('password.too_short', { min: MIN_PASSWORD }));
+    if (next !== repeat) return fail(t('password.mismatch'));
     const label = $('.btn-label', els.passwordSubmit);
     els.passwordSubmit.disabled = true;
-    if (label) label.textContent = 'Сохраняем…';
+    if (label) label.textContent = t('common.saving');
     try {
       if (isReset) {
         const data = await api('/api/users', {
@@ -941,29 +1019,29 @@
           }),
         });
         renderUsers(data);
-        toast(`Пароль пользователя «${state.passwordUser}» сброшен`, 'success');
+        toast(t('password.reset_done', { name: state.passwordUser }), 'success');
       } else {
         await api('/api/password', {
           method: 'POST',
           body: JSON.stringify({ current, new: next }),
         });
-        toast('Пароль изменён', 'success');
+        toast(t('password.changed'), 'success');
       }
       closeModal(els.passwordModal);
     } catch (error) {
       fail(error.message);
     } finally {
       els.passwordSubmit.disabled = false;
-      if (label) label.textContent = 'Сохранить';
+      if (label) label.textContent = t('common.save');
     }
   }
 
   function userRowHTML(user) {
     return `<div class="user-row" data-username="${esc(user.username)}">
       <span class="user-avatar">${esc(user.username.slice(0, 1))}</span>
-      <span class="user-info"><b>${esc(user.username)}</b><small>пользователь</small></span>
-      <button class="icon-btn tiny" type="button" data-user-reset="${esc(user.username)}" title="Сбросить пароль" aria-label="Сбросить пароль ${esc(user.username)}">${icon('key')}</button>
-      <button class="icon-btn tiny danger" type="button" data-user-delete="${esc(user.username)}" title="Удалить пользователя" aria-label="Удалить ${esc(user.username)}">${icon('trash')}</button>
+      <span class="user-info"><b>${esc(user.username)}</b><small>${esc(t('users.user'))}</small></span>
+      <button class="icon-btn tiny" type="button" data-user-reset="${esc(user.username)}" title="${esc(t('users.reset_password'))}" aria-label="${esc(t('users.reset_aria', { name: user.username }))}">${icon('key')}</button>
+      <button class="icon-btn tiny danger" type="button" data-user-delete="${esc(user.username)}" title="${esc(t('users.delete'))}" aria-label="${esc(t('users.delete_aria', { name: user.username }))}">${icon('trash')}</button>
     </div>`;
   }
 
@@ -977,18 +1055,18 @@
     const admin = state.usersAdmin || state.user || 'admin';
     const adminRow = `<div class="user-row is-admin">
       <span class="user-avatar">${esc(admin.slice(0, 1))}</span>
-      <span class="user-info"><b>${esc(admin)}</b><small>администратор</small></span>
-      <span class="user-badge">админ</span>
+      <span class="user-info"><b>${esc(admin)}</b><small>${esc(t('auth.admin'))}</small></span>
+      <span class="user-badge">${esc(t('users.admin_badge'))}</span>
     </div>`;
     els.usersList.innerHTML =
       adminRow +
       (visible.map(userRowHTML).join('') ||
-        `<div class="users-empty">Пока нет дополнительных пользователей</div>`);
+        `<div class="users-empty">${esc(t('users.empty'))}</div>`);
     if (!els.usersPager) return;
     els.usersPager.hidden = total <= USERS_PAGE_SIZE;
     if (els.usersPager.hidden) return;
     const end = Math.min(start + USERS_PAGE_SIZE, total);
-    els.usersRange.textContent = `${start + 1}–${end} из ${total}`;
+    els.usersRange.textContent = t('users.range', { start: start + 1, end, total });
     els.usersPageLabel.textContent = `${state.usersPage} / ${pageCount}`;
     els.usersPrev.disabled = state.usersPage <= 1;
     els.usersNext.disabled = state.usersPage >= pageCount;
@@ -1033,9 +1111,9 @@
       els.userFormError.textContent = message;
       els.userFormError.hidden = false;
     };
-    if (!username) return fail('Введите логин');
-    if (!password) return fail('Введите пароль');
-    if (password.length < 4) return fail('Пароль должен быть не короче 4 символов');
+    if (!username) return fail(t('users.enter_login'));
+    if (!password) return fail(t('users.enter_password'));
+    if (password.length < MIN_PASSWORD) return fail(t('password.too_short', { min: MIN_PASSWORD }));
     els.userAddBtn.disabled = true;
     try {
       const data = await api('/api/users', {
@@ -1047,7 +1125,7 @@
       renderUsers(data);
       els.userForm.reset();
       setUserPassVisible(false);
-      toast(`Пользователь «${username}» добавлен`, 'success');
+      toast(t('users.added', { name: username }), 'success');
       els.userName.focus();
     } catch (error) {
       fail(error.message);
@@ -1062,7 +1140,7 @@
       body: JSON.stringify({ action: 'delete', username }),
     });
     renderUsers(data);
-    toast(`Пользователь «${username}» удалён`, 'success');
+    toast(t('users.deleted', { name: username }), 'success');
   }
 
   // --------------------------------------------------------------- rendering
@@ -1112,19 +1190,21 @@
     } catch (error) {
       els.pathEditForm.classList.add('has-error');
       els.pathEditInput.focus({ preventScroll: true });
-      toast(error.message || 'Папка не найдена', 'error');
+      toast(error.message || t('errors.folder_not_found'), 'error');
     }
   }
 
   function renderCrumbs() {
     const parts = state.path.split('/').filter(Boolean);
     const atRoot = parts.length === 0;
-    let html = `<button class="crumb crumb-root ${atRoot ? 'is-current' : ''}" type="button" data-nav="" ${atRoot ? 'data-edit-path' : ''} aria-label="Корневая папка" title="Корневая папка">${icon('home')}</button>`;
+    const rootLabel = esc(t('path.root'));
+    let html = `<button class="crumb crumb-root ${atRoot ? 'is-current' : ''}" type="button" data-nav="" ${atRoot ? 'data-edit-path' : ''} aria-label="${rootLabel}" title="${rootLabel}">${icon('home')}</button>`;
     parts.forEach((part, index) => {
       const path = parts.slice(0, index + 1).join('/');
       const current = index === parts.length - 1;
       html += `<svg class="crumb-sep" aria-hidden="true"><use href="#i-chevron-right"></use></svg>`;
-      html += `<button class="crumb ${current ? 'is-current' : ''}" type="button" data-nav="${esc(path)}" ${current ? 'data-edit-path' : ''} title="${current ? `${esc(part)} — нажмите, чтобы изменить путь` : esc(part)}"><span>${esc(part)}</span></button>`;
+      const title = current ? t('path.edit', { name: part }) : part;
+      html += `<button class="crumb ${current ? 'is-current' : ''}" type="button" data-nav="${esc(path)}" ${current ? 'data-edit-path' : ''} title="${esc(title)}"><span>${esc(part)}</span></button>`;
     });
     els.crumbs.innerHTML = html;
     els.crumbs.scrollLeft = els.crumbs.scrollWidth;
@@ -1136,10 +1216,10 @@
       ? (() => {
           const usedPercent = state.disk.total ? Math.min(100, (state.disk.used / state.disk.total) * 100) : 0;
           return `
-      <div class="stat storage" title="Использовано ${formatPercent(usedPercent)} диска">
+      <div class="stat storage" title="${esc(t('files.storage_usage', { percent: formatPercent(usedPercent) }))}">
         ${icon('harddrive')}
         <span class="storage-bar"><i style="width:${usedPercent.toFixed(1)}%"></i></span>
-        <span>Свободно <b>${formatBytes(state.disk.free)}</b> из ${formatBytes(state.disk.total)}</span>
+        <span>${esc(t('files.storage_free', { free: formatBytes(state.disk.free), total: formatBytes(state.disk.total) }))}</span>
       </div>`;
         })()
       : '';
@@ -1202,12 +1282,12 @@
     applyAuthState();
     els.sortSelect.value = state.sort;
     const selected = els.sortSelect.options[els.sortSelect.selectedIndex];
-    const sortText = selected ? selected.textContent : 'По имени';
+    const sortText = selected ? selected.textContent : t('sort.name');
     els.sortLabel.textContent = sortText;
-    els.sortTrigger.setAttribute('aria-label', `Сортировка: ${sortText}`);
+    els.sortTrigger.setAttribute('aria-label', t('sort.aria_value', { value: sortText }));
     syncSortMenu();
     els.sortDirBtn.innerHTML = icon(state.dir === 1 ? 'arrow-up' : 'arrow-down');
-    const dirTitle = state.dir === 1 ? 'По возрастанию' : 'По убыванию';
+    const dirTitle = t(state.dir === 1 ? 'sort.asc' : 'sort.desc');
     els.sortDirBtn.title = dirTitle;
     els.sortDirBtn.setAttribute('aria-label', dirTitle);
   }
@@ -1216,13 +1296,13 @@
     const isList = state.view === 'list';
     els.files.classList.toggle('is-list', isList);
     els.viewBtn.innerHTML = icon(isList ? 'grid' : 'list');
-    els.viewBtn.title = isList ? 'Показать сеткой' : 'Показать списком';
+    els.viewBtn.title = t(isList ? 'view.to_grid' : 'view.to_list');
     els.viewBtn.setAttribute('aria-label', els.viewBtn.title);
   }
 
   function sortEntries(entries) {
     const direction = state.dir;
-    const collator = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' });
+    const collator = i18n.collator();
     return entries.slice().sort((a, b) => {
       if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
       let result = 0;
@@ -1257,25 +1337,25 @@
     const isDir = entry.type === 'dir';
     const isSelected = state.selected.has(path);
     const meta = isDir
-      ? `<span class="date">${formatDate(entry.mtime)}</span><span class="dot"></span><span class="type-tag">Папка</span>`
+      ? `<span class="date">${formatDate(entry.mtime)}</span><span class="dot"></span><span class="type-tag">${esc(t('files.folder'))}</span>`
       : `<span>${formatBytes(entry.size)}</span><span class="dot"></span><span class="date">${formatDate(entry.mtime)}</span><span class="dot"></span><span class="type-tag">${esc(info.label)}</span>`;
     const downloadHref = isDir ? archiveUrl([path]) : downloadUrl(path);
-    const downloadLabel = isDir ? 'Скачать папку в ZIP' : 'Скачать';
+    const downloadLabel = t(isDir ? 'files.download_folder' : 'common.download');
     const actions = state.selectionMode
       ? ''
       : [
-          `<a class="card-action" data-stop href="${downloadHref}" download title="${downloadLabel}" aria-label="${downloadLabel}: ${esc(entry.name)}">${icon('download')}</a>`,
+          `<a class="card-action" data-stop href="${downloadHref}" download title="${esc(downloadLabel)}" aria-label="${esc(downloadLabel)}: ${esc(entry.name)}">${icon('download')}</a>`,
           state.auth && !isDir && isExtractableArchive(entry.name)
-            ? `<button class="card-action" type="button" data-stop data-action="extract" data-path="${esc(path)}" data-name="${esc(entry.name)}" title="Распаковать в папку" aria-label="Распаковать ${esc(entry.name)} в папку">${icon('unarchive')}</button>`
+            ? `<button class="card-action" type="button" data-stop data-action="extract" data-path="${esc(path)}" data-name="${esc(entry.name)}" title="${esc(t('files.extract'))}" aria-label="${esc(t('files.extract_aria', { name: entry.name }))}">${icon('unarchive')}</button>`
             : '',
           state.auth
-            ? `<button class="card-action" type="button" data-stop data-action="copy" data-path="${esc(path)}" data-name="${esc(entry.name)}" data-type="${entry.type}" title="Копировать" aria-label="Копировать ${esc(entry.name)}">${icon('copy')}</button>`
+            ? `<button class="card-action" type="button" data-stop data-action="copy" data-path="${esc(path)}" data-name="${esc(entry.name)}" data-type="${entry.type}" title="${esc(t('common.copy'))}" aria-label="${esc(t('files.copy_aria', { name: entry.name }))}">${icon('copy')}</button>`
             : '',
           state.auth
-            ? `<button class="card-action accent" type="button" data-stop data-action="rename" data-path="${esc(path)}" data-name="${esc(entry.name)}" title="Переименовать" aria-label="Переименовать ${esc(entry.name)}">${icon('edit')}</button>`
+            ? `<button class="card-action accent" type="button" data-stop data-action="rename" data-path="${esc(path)}" data-name="${esc(entry.name)}" title="${esc(t('files.rename'))}" aria-label="${esc(t('files.rename_aria', { name: entry.name }))}">${icon('edit')}</button>`
             : '',
           state.auth
-            ? `<button class="card-action danger" type="button" data-stop data-action="delete" data-path="${esc(path)}" data-name="${esc(entry.name)}" data-type="${entry.type}" title="Удалить" aria-label="Удалить ${esc(entry.name)}">${icon('trash')}</button>`
+            ? `<button class="card-action danger" type="button" data-stop data-action="delete" data-path="${esc(path)}" data-name="${esc(entry.name)}" data-type="${entry.type}" title="${esc(t('common.delete'))}" aria-label="${esc(t('files.delete_aria', { name: entry.name }))}">${icon('trash')}</button>`
             : '',
         ].join('');
     return `<div class="card${state.selectionMode ? ' is-selectable' : ''}${isSelected ? ' is-selected' : ''}" role="listitem" tabindex="0" data-path="${esc(path)}" data-name="${esc(entry.name)}" data-type="${entry.type}" style="--i:${Math.min(index, 14)}" aria-label="${esc(entry.name)}" aria-selected="${isSelected}" title="${esc(entry.name)}">
@@ -1294,20 +1374,18 @@
     let text;
     let actions = '';
     if (hasQuery) {
-      title = 'Ничего не найдено';
-      text = `По запросу «${state.query.trim()}» ничего нет. Попробуйте другое название.`;
-      actions = `<button class="btn ghost" id="emptyClear" type="button">${icon('close')}<span>Сбросить поиск</span></button>`;
+      title = t('files.empty_search_title');
+      text = t('files.empty_search_text', { query: state.query.trim() });
+      actions = `<button class="btn ghost" id="emptyClear" type="button">${icon('close')}<span>${esc(t('files.empty_search_reset'))}</span></button>`;
     } else if (state.auth) {
-      title = 'Здесь пока пусто';
-      text = 'Загрузите файлы или создайте первую папку — всё будет храниться на этом сервере.';
-      actions = `<button class="btn primary" id="emptyUpload" type="button">${icon('upload')}<span>Загрузить файлы</span></button>
-                 <button class="btn ghost" id="emptyNewFolder" type="button">${icon('folder-plus')}<span>Новая папка</span></button>`;
+      title = t('files.empty_auth_title');
+      text = t('files.empty_auth_text');
+      actions = `<button class="btn primary" id="emptyUpload" type="button">${icon('upload')}<span>${esc(t('files.upload'))}</span></button>
+                 <button class="btn ghost" id="emptyNewFolder" type="button">${icon('folder-plus')}<span>${esc(t('files.new_folder'))}</span></button>`;
     } else {
-      title = 'Папка пуста';
-      text = hasEntries
-        ? 'В этой папке нет файлов.'
-        : 'Войдите в систему, чтобы загружать файлы и создавать папки. Гостям доступно скачивание.';
-      actions = `<button class="btn primary" id="emptyLogin" type="button">${icon('login')}<span>Войти</span></button>`;
+      title = t('files.empty_guest_title');
+      text = hasEntries ? t('files.empty_guest_text') : t('files.empty_guest_login');
+      actions = `<button class="btn primary" id="emptyLogin" type="button">${icon('login')}<span>${esc(t('files.login'))}</span></button>`;
     }
     els.emptyTitle.textContent = title;
     els.emptyText.textContent = text;
@@ -1350,12 +1428,12 @@
 
     els.selectBtn.classList.toggle('is-active', state.selectionMode);
     els.selectBtn.setAttribute('aria-pressed', state.selectionMode ? 'true' : 'false');
-    els.selectBtn.title = state.selectionMode ? 'Завершить выделение' : 'Массовое выделение';
+    els.selectBtn.title = t(state.selectionMode ? 'toolbar.select_done' : 'toolbar.select');
     els.selectBtn.setAttribute('aria-label', els.selectBtn.title);
     els.selectionBar.hidden = !state.selectionMode;
     els.selectedCount.textContent = String(count);
     els.selectAllBtn.disabled = visiblePaths.length === 0;
-    els.selectAllBtn.textContent = allVisibleSelected ? 'Снять все' : 'Выбрать все';
+    els.selectAllBtn.textContent = t(allVisibleSelected ? 'selection.none' : 'selection.all');
     els.selectionClearBtn.disabled = count === 0;
     els.bulkDownloadBtn.disabled = count === 0;
     els.bulkArchiveBtn.disabled = count === 0;
@@ -1417,8 +1495,8 @@
           target: state.path,
         }),
       });
-      const name = data && data.name ? data.name : 'архив';
-      toast(`Создан архив «${name}»`, 'success');
+      const name = data && data.name ? data.name : t('archive.default_name');
+      toast(t('archive.created', { name }), 'success');
       state.selectionMode = false;
       state.selected.clear();
       await load(state.path, { silent: true, updateHash: false });
@@ -1430,8 +1508,6 @@
   }
 
   // ------------------------------------------------------------ folder tree
-
-  const treeCollator = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' });
 
   function isTreeDrawerMode() {
     return window.matchMedia('(max-width: 900px)').matches;
@@ -1445,8 +1521,8 @@
     els.treeBtn.classList.toggle('is-active', active);
     els.treeBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
     const label = isTreeDrawerMode()
-      ? (active ? 'Закрыть дерево папок' : 'Открыть дерево папок')
-      : (state.treeVisible ? 'Скрыть дерево папок' : 'Показать дерево папок');
+      ? t(active ? 'toolbar.tree_close' : 'toolbar.tree_open')
+      : t(state.treeVisible ? 'toolbar.tree_hide' : 'toolbar.tree_show');
     els.treeBtn.title = label;
     els.treeBtn.setAttribute('aria-label', label);
   }
@@ -1475,14 +1551,14 @@
     const active = state.path === path;
     const root = path === '';
     const toggle = hasChildren
-      ? `<button class="tree-toggle${expanded ? ' is-open' : ''}" type="button" data-tree-toggle="${esc(path)}" aria-label="${expanded ? 'Свернуть' : 'Развернуть'} «${esc(name)}»" aria-expanded="${expanded}">${icon('chevron-right')}</button>`
+      ? `<button class="tree-toggle${expanded ? ' is-open' : ''}" type="button" data-tree-toggle="${esc(path)}" aria-label="${esc(t(expanded ? 'tree.collapse' : 'tree.expand', { name }))}" aria-expanded="${expanded}">${icon('chevron-right')}</button>`
       : '<span class="tree-toggle-spacer" aria-hidden="true"></span>';
     let children = '';
     if (expanded) {
       if (!dirs) {
-        children = `<div class="tree-hint" style="--depth:${depth + 1}">Загрузка…</div>`;
+        children = `<div class="tree-hint" style="--depth:${depth + 1}">${esc(t('tree.loading'))}</div>`;
       } else if (!dirs.length) {
-        children = `<div class="tree-hint" style="--depth:${depth + 1}">Папок нет</div>`;
+        children = `<div class="tree-hint" style="--depth:${depth + 1}">${esc(t('tree.empty'))}</div>`;
       } else {
         children = dirs
           .map((entry) => treeNodeHTML(joinPath(path, entry.name), entry.name, depth + 1))
@@ -1502,7 +1578,7 @@
 
   function renderTree(reveal = false) {
     if (!els.treeList) return;
-    els.treeList.innerHTML = treeNodeHTML('', 'Хранилище', 0);
+    els.treeList.innerHTML = treeNodeHTML('', t('root.name'), 0);
     if (reveal) revealActiveTreeRow();
   }
 
@@ -1528,7 +1604,7 @@
       .then((data) => {
         const dirs = (data.entries || [])
           .filter((entry) => entry.type === 'dir')
-          .sort((a, b) => treeCollator.compare(a.name, b.name));
+          .sort((a, b) => i18n.collator().compare(a.name, b.name));
         state.treeChildren.set(path, dirs);
       })
       .catch(() => {
@@ -1574,7 +1650,9 @@
   }
 
   function renderAll() {
-    document.title = state.path ? `${lastSegment(state.path)} — hlfs` : 'hlfs — файловый сервер';
+    document.title = state.path
+      ? t('app.document_title', { name: lastSegment(state.path) })
+      : t('app.title');
     renderCrumbs();
     renderStats();
     renderAuth();
@@ -1640,7 +1718,9 @@
         }
       }
       if (options.updateHash !== false) setHash(data.path, Boolean(options.replaceHash));
-      document.title = data.path ? `${lastSegment(data.path)} — hlfs` : 'hlfs — файловый сервер';
+      document.title = data.path
+        ? t('app.document_title', { name: lastSegment(data.path) })
+        : t('app.title');
       hideSkeletons();
       renderAll();
       if (options.silent) {
@@ -1728,15 +1808,15 @@
       els.previewCopy.hidden = false;
       const loading = document.createElement('div');
       loading.className = 'preview-loading';
-      loading.innerHTML = '<span class="spinner"></span><span>Читаем файл…</span>';
+      loading.innerHTML = `<span class="spinner"></span><span>${esc(t('preview.loading'))}</span>`;
       els.previewBody.appendChild(loading);
       loadTextPreview(path, entry, token);
     } else {
       els.previewBody.innerHTML = `<div class="unsupported-preview">
         <div class="card-icon kind-${info.kind}">${icon(info.icon)}</div>
-        <h3>Предпросмотр недоступен</h3>
-        <p>Этот формат нельзя открыть в браузере. Скачайте файл, чтобы посмотреть его на устройстве.</p>
-        <a class="btn primary" href="${downloadUrl(path)}" download>${icon('download')}<span>Скачать файл</span></a>
+        <h3>${esc(t('preview.unsupported_title'))}</h3>
+        <p>${esc(t('preview.unsupported_text'))}</p>
+        <a class="btn primary" href="${downloadUrl(path)}" download>${icon('download')}<span>${esc(t('preview.download_file'))}</span></a>
       </div>`;
     }
     openModal(els.previewModal);
@@ -1753,7 +1833,10 @@
       if (data.truncated) {
         const note = document.createElement('span');
         note.className = 'more-note';
-        note.textContent = `Показаны первые ${formatBytes(data.text.length)} из ${formatBytes(data.size)} — скачайте файл, чтобы увидеть его целиком.`;
+        note.textContent = t('preview.truncated', {
+          shown: formatBytes(data.text.length),
+          total: formatBytes(data.size),
+        });
         pre.appendChild(note);
       }
       els.previewBody.innerHTML = '';
@@ -1784,9 +1867,9 @@
         document.execCommand('copy');
         area.remove();
       }
-      toast('Текст скопирован в буфер обмена', 'success');
+      toast(t('preview.copy_done'), 'success');
     } catch {
-      toast('Не удалось скопировать текст', 'error');
+      toast(t('preview.copy_failed'), 'error');
     }
   }
 
@@ -1797,12 +1880,12 @@
     state.actionTarget = targetPath;
     state.actionParent = state.path;
     const isRename = mode === 'rename';
-    els.actionTitle.textContent = isRename ? 'Переименовать' : 'Новая папка';
-    els.actionSubtitle.textContent = isRename
-      ? 'Введите новое название объекта'
-      : 'Введите название новой папки';
-    els.actionLabel.textContent = isRename ? 'Новое название' : 'Название';
-    els.actionSubmit.textContent = isRename ? 'Сохранить' : 'Создать';
+    els.actionTitle.textContent = t(isRename ? 'action.rename' : 'action.new_folder');
+    els.actionSubtitle.textContent = t(
+      isRename ? 'action.rename_subtitle' : 'action.mkdir_subtitle'
+    );
+    els.actionLabel.textContent = t(isRename ? 'action.rename_label' : 'action.name_label');
+    els.actionSubmit.textContent = t(isRename ? 'common.save' : 'action.create');
     els.actionInput.value = isRename ? currentName : '';
     els.actionError.hidden = true;
     els.actionSubmit.disabled = false;
@@ -1823,7 +1906,7 @@
     const name = els.actionInput.value.trim();
     els.actionError.hidden = true;
     if (!name) {
-      els.actionError.textContent = 'Введите название';
+      els.actionError.textContent = t('action.name_required');
       els.actionError.hidden = false;
       els.actionInput.focus();
       return;
@@ -1831,20 +1914,20 @@
     const mode = state.actionMode;
     const oldLabel = els.actionSubmit.textContent;
     els.actionSubmit.disabled = true;
-    els.actionSubmit.textContent = 'Сохраняем…';
+    els.actionSubmit.textContent = t('common.saving');
     try {
       if (mode === 'mkdir') {
         await api('/api/mkdir', {
           method: 'POST',
           body: JSON.stringify({ path: state.actionParent, name }),
         });
-        toast(`Папка «${name}» создана`, 'success');
+        toast(t('action.created', { name }), 'success');
       } else {
         await api('/api/rename', {
           method: 'POST',
           body: JSON.stringify({ path: state.actionTarget, name }),
         });
-        toast(`Переименовано в «${name}»`, 'success');
+        toast(t('action.renamed', { name }), 'success');
       }
       closeModal(els.actionModal);
       await load(state.path, { silent: true, updateHash: false });
@@ -1871,26 +1954,33 @@
     if (items.length === 1) {
       const item = items[0];
       const isDir = item.type === 'dir';
-      els.confirmTitle.textContent = isDir ? 'Удалить папку?' : 'Удалить файл?';
-      els.confirmText.innerHTML = isDir
-        ? `Папка «<b>${esc(item.name)}</b>» и всё её содержимое будут удалены безвозвратно.`
-        : `Файл «<b>${esc(item.name)}</b>» будет удалён безвозвратно.`;
+      els.confirmTitle.textContent = t(
+        isDir ? 'confirm.delete_folder' : 'confirm.delete_file'
+      );
+      els.confirmText.innerHTML = t(
+        isDir ? 'confirm.delete_folder_text' : 'confirm.delete_file_text',
+        { name: `<b>${esc(item.name)}</b>` }
+      );
     } else {
-      els.confirmTitle.textContent = 'Удалить выбранное?';
-      els.confirmText.innerHTML = `Выбранные объекты (<b>${items.length}</b>) и всё их содержимое будут удалены безвозвратно.`;
+      els.confirmTitle.textContent = t('confirm.delete_selection');
+      els.confirmText.innerHTML = t('confirm.delete_selection_text', {
+        count: `<b>${items.length}</b>`,
+      });
     }
     state.confirmAction = { kind: 'files', items };
     els.confirmOk.disabled = false;
-    els.confirmOk.textContent = 'Удалить';
+    els.confirmOk.textContent = t('common.delete');
     openModal(els.confirmModal);
   }
 
   function confirmUserDelete(username) {
-    els.confirmTitle.textContent = 'Удалить пользователя?';
-    els.confirmText.innerHTML = `Пользователь «<b>${esc(username)}</b>» больше не сможет войти. Загруженные файлы останутся на месте.`;
+    els.confirmTitle.textContent = t('users.confirm_delete_title');
+    els.confirmText.innerHTML = t('users.confirm_delete_text', {
+      name: `<b>${esc(username)}</b>`,
+    });
     state.confirmAction = { kind: 'user', username };
     els.confirmOk.disabled = false;
-    els.confirmOk.textContent = 'Удалить';
+    els.confirmOk.textContent = t('common.delete');
     openModal(els.confirmModal);
   }
 
@@ -1898,7 +1988,7 @@
     if (!state.confirmAction) return;
     const action = state.confirmAction;
     els.confirmOk.disabled = true;
-    els.confirmOk.textContent = 'Удаляем…';
+    els.confirmOk.textContent = t('common.deleting');
     try {
       if (action.kind === 'user') {
         await deleteUser(action.username);
@@ -1913,12 +2003,12 @@
           body: JSON.stringify(body),
         });
         if (items.length === 1) {
-          toast(`«${items[0].name}» удалено`, 'success');
+          toast(t('delete.done', { name: items[0].name }), 'success');
         } else {
           const deleted = data && typeof data.deleted === 'number' ? data.deleted : items.length;
           const errors = data && Array.isArray(data.errors) ? data.errors : [];
-          if (deleted) toast(`Удалено объектов: ${deleted}`, 'success');
-          if (errors.length) toast(`Не удалось удалить: ${errors.length}`, 'error');
+          if (deleted) toast(t('delete.done_many', { count: deleted }), 'success');
+          if (errors.length) toast(t('delete.failed_many', { count: errors.length }), 'error');
         }
         state.selected.clear();
         await load(state.path, { silent: true, updateHash: false });
@@ -1926,10 +2016,10 @@
       closeModal(els.confirmModal);
       state.confirmAction = null;
       els.confirmOk.disabled = false;
-      els.confirmOk.textContent = 'Удалить';
+      els.confirmOk.textContent = t('common.delete');
     } catch (error) {
       els.confirmOk.disabled = false;
-      els.confirmOk.textContent = 'Удалить';
+      els.confirmOk.textContent = t('common.delete');
       toast(error.message, 'error');
     }
   }
@@ -1941,18 +2031,26 @@
     state.clipboard = {
       mode,
       items: items.map((item) => ({ path: item.path, name: item.name, type: item.type })),
-      name: items.length === 1 ? items[0].name : `${items.length} объектов`,
+      name: items.length === 1
+        ? items[0].name
+        : t('clip.objects', { count: items.length }),
     };
     state.selectionMode = false;
     state.selected.clear();
     renderToolbar();
     renderFiles();
-    const verb = mode === 'cut' ? 'вырезано' : 'скопировано';
-    const message =
-      items.length === 1
-        ? `«${items[0].name}» ${verb}. Откройте папку и нажмите «Вставить».`
-        : `Объектов ${verb}: ${items.length}. Откройте папку и нажмите «Вставить».`;
-    toast(message, 'success');
+    const key =
+      mode === 'cut'
+        ? items.length === 1
+          ? 'clip.cut'
+          : 'clip.cut_many'
+        : items.length === 1
+          ? 'clip.copied'
+          : 'clip.copied_many';
+    toast(
+      t(key, { name: items[0].name, count: items.length }),
+      'success'
+    );
   }
 
   function copyEntry(path, name, type) {
@@ -1970,7 +2068,7 @@
         body: JSON.stringify({ path }),
       });
       const folder = data && data.name ? data.name : name;
-      toast(`Архив распакован в папку «${folder}»`, 'success');
+      toast(t('archive.extracted', { name: folder }), 'success');
       await load(state.path, { silent: true, updateHash: false });
     } catch (error) {
       toast(error.message, 'error');
@@ -2000,12 +2098,15 @@
       });
       const results = data && Array.isArray(data.results) ? data.results : [];
       const errors = data && Array.isArray(data.errors) ? data.errors : [];
-      const noun =
-        clip.items.length === 1 ? `«${clip.items[0].name}»` : `${clip.items.length} объектов`;
+      const single = clip.items.length === 1;
+      const params = { name: clip.items[0].name, count: clip.items.length };
       if (results.length) {
-        toast(clip.mode === 'cut' ? `${noun} перемещено` : `${noun} вставлено`, 'success');
+        toast(
+          t(clip.mode === 'cut' ? (single ? 'clip.moved' : 'clip.moved_many') : single ? 'clip.pasted' : 'clip.pasted_many', params),
+          'success'
+        );
       }
-      if (errors.length) toast(`Не удалось обработать: ${errors.length}`, 'error');
+      if (errors.length) toast(t('clip.failed_many', { count: errors.length }), 'error');
       if (clip.mode === 'cut') state.clipboard = null;
       await load(state.path, { silent: true, updateHash: false });
     } catch (error) {
@@ -2026,7 +2127,7 @@
   function updateUploadSummary() {
     const total = els.uploadList.children.length;
     const done = $$('.upload-item.done, .upload-item.error', els.uploadList).length;
-    els.uploadSummary.textContent = total ? `${done} из ${total}` : '';
+    els.uploadSummary.textContent = total ? t('upload.progress', { done, total }) : '';
   }
 
   function scheduleUploadHide(generation) {
@@ -2042,7 +2143,7 @@
     if (!files.length) return;
     const target = targetPath === undefined ? state.path : targetPath;
     if (!state.auth) {
-      toast('Войдите, чтобы загружать файлы на сервер', 'info');
+      toast(t('upload.login_required'), 'info');
       openLogin();
       return;
     }
@@ -2091,16 +2192,13 @@
         }
       }
       if (success) {
-        toast(
-          success === 1 ? 'Файл загружен на сервер' : `Загружено файлов: ${success}`,
-          'success'
-        );
+        toast(tp('upload.uploaded', success), 'success');
         if (state.path === target) {
           await load(state.path, { silent: true, updateHash: false });
         }
       }
       if (failed && generation === state.uploadGen) {
-        els.uploadSummary.textContent = `${success} готово, ${failed} с ошибкой`;
+        els.uploadSummary.textContent = t('upload.summary_errors', { done: success, failed });
       }
     })();
   }
@@ -2128,14 +2226,22 @@
         if (xhr.status >= 200 && xhr.status < 300) {
           resolve(data);
         } else {
-          const error = new Error((data && data.error) || `Ошибка ${xhr.status}`);
+          const error = new Error(
+            i18n.errorText(
+              data && data.code,
+              data && data.params,
+              (data && data.error) || t('common.error', { status: xhr.status })
+            )
+          );
+          error.code = data && data.code;
+          error.params = data && data.params;
           error.status = xhr.status;
           reject(error);
         }
       };
-      xhr.onerror = () => reject(new Error('Сетевая ошибка'));
-      xhr.onabort = () => reject(new Error('Загрузка отменена'));
-      xhr.ontimeout = () => reject(new Error('Превышено время ожидания'));
+      xhr.onerror = () => reject(new Error(t('upload.network')));
+      xhr.onabort = () => reject(new Error(t('upload.aborted')));
+      xhr.ontimeout = () => reject(new Error(t('upload.timeout')));
       const form = new FormData();
       form.append('files', file, file.name);
       xhr.send(form);
@@ -2146,11 +2252,40 @@
 
   function bindEvents() {
     els.authArea.addEventListener('click', (event) => {
+      if (event.target.closest('#langBtn')) {
+        toggleLanguageMenu();
+        return;
+      }
+      const langOption = event.target.closest('[data-lang]');
+      if (langOption) {
+        closeLanguageMenu();
+        i18n.setLocale(langOption.dataset.lang);
+        return;
+      }
       if (event.target.closest('#themeBtn')) toggleTheme();
       if (event.target.closest('#passwordBtn')) openPassword('self');
       if (event.target.closest('#settingsBtn')) openSettings();
       if (event.target.closest('#loginBtn')) openLogin();
       if (event.target.closest('#logoutBtn')) logout();
+    });
+
+    els.authArea.addEventListener('keydown', (event) => {
+      if (!event.target.closest('#langMenu')) return;
+      const options = $$('.lang-option', els.authArea);
+      const index = options.indexOf(document.activeElement);
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        options[(index + 1) % options.length]?.focus({ preventScroll: true });
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        options[(index - 1 + options.length) % options.length]?.focus({ preventScroll: true });
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        options[0]?.focus({ preventScroll: true });
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        options[options.length - 1]?.focus({ preventScroll: true });
+      }
     });
 
     els.crumbs.addEventListener('click', (event) => {
@@ -2372,6 +2507,7 @@
 
     document.addEventListener('click', (event) => {
       if (!event.target.closest('#sortWrap')) closeSortMenu();
+      if (!event.target.closest('#langWrap')) closeLanguageMenu();
     });
 
     els.sortDirBtn.addEventListener('click', () => {
@@ -2411,7 +2547,10 @@
       const showing = els.loginPass.type === 'text';
       els.loginPass.type = showing ? 'password' : 'text';
       els.passToggle.innerHTML = icon(showing ? 'eye' : 'eye-off');
-      els.passToggle.setAttribute('aria-label', showing ? 'Показать пароль' : 'Скрыть пароль');
+      els.passToggle.setAttribute(
+        'aria-label',
+        t(showing ? 'login.show_password' : 'login.hide_password')
+      );
       els.loginPass.focus();
     });
 
@@ -2540,6 +2679,12 @@
     // keyboard shortcuts
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
+        const langMenu = $('#langMenu');
+        if (langMenu && !langMenu.hidden) {
+          closeLanguageMenu(true);
+          event.preventDefault();
+          return;
+        }
         const open = $$('.modal-backdrop:not([hidden])');
         if (open.length) {
           closeModal(open[open.length - 1]);
@@ -2572,7 +2717,7 @@
       if (!state.auth || !hasFiles(event)) return;
       event.preventDefault();
       dragDepth += 1;
-      els.dropHint.textContent = 'Они будут загружены в текущую папку';
+      els.dropHint.textContent = t('drop.hint');
       els.dropOverlay.hidden = false;
     });
 
@@ -2617,7 +2762,9 @@
 
   // -------------------------------------------------------------------- init
 
-  function init() {
+  async function init() {
+    await i18n.init();
+    i18n.onChange(refreshLanguage);
     const initialTheme = document.documentElement.dataset.theme;
     if (initialTheme !== 'light' && initialTheme !== 'dark') {
       const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;

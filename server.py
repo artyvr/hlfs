@@ -41,6 +41,7 @@ from pathlib import Path
 
 APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
+LOCALES_DIR = STATIC_DIR / "locales"
 
 BASE_ROOT = Path(os.environ.get("HLFS_ROOT", "/srv/files")).resolve()
 ROOT = BASE_ROOT
@@ -63,6 +64,11 @@ SECRET_FILE = Path(os.environ.get("HLFS_SECRET_FILE", "/var/lib/hlfs/secret.key"
 COOKIE_NAME = "hlfs_session"
 PBKDF2_ITERATIONS = 240_000
 USERNAME_RE = re.compile(r"^[A-Za-z0-9._-]{2,32}$")
+
+# Interface language fallback for visitors whose browser language is not
+# available, and the language of messages rendered by the server (API errors).
+DEFAULT_LANGUAGE = "ru"
+LANGUAGE = (os.environ.get("HLFS_LANGUAGE") or DEFAULT_LANGUAGE).strip().lower()
 
 TEXT_PREVIEW_LIMIT = 512 * 1024
 CHUNK = 1024 * 1024
@@ -94,14 +100,115 @@ mimetypes.add_type("application/json", ".json")
 
 
 # --------------------------------------------------------------------------- #
+# Interface languages
+# --------------------------------------------------------------------------- #
+
+def load_locale(code: str) -> dict:
+    """Read one locale catalog from static/locales; {} when it is unusable."""
+    if not re.fullmatch(r"[a-z0-9_-]+", code or ""):
+        return {}
+    try:
+        data = json.loads((LOCALES_DIR / f"{code}.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def locale_strings(code: str) -> dict[str, str]:
+    return {
+        key: value
+        for key, value in load_locale(code).items()
+        if isinstance(value, str) and key != "_meta"
+    }
+
+
+def available_languages() -> list[dict[str, str]]:
+    """Locales shipped in static/locales, described by their _meta block."""
+    try:
+        files = sorted(LOCALES_DIR.glob("*.json"))
+    except OSError:
+        return []
+    languages: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for file in files:
+        meta = load_locale(file.stem).get("_meta")
+        if not isinstance(meta, dict):
+            continue
+        code = str(meta.get("code") or file.stem)
+        if code != file.stem or code in seen:
+            continue
+        seen.add(code)
+        name = str(meta.get("name") or code)
+        languages.append(
+            {
+                "code": code,
+                "name": name,
+                "english_name": str(meta.get("english_name") or name),
+                "dir": "rtl" if meta.get("dir") == "rtl" else "ltr",
+            }
+        )
+    preferred = (
+        LANGUAGE
+        if any(language["code"] == LANGUAGE for language in languages)
+        else DEFAULT_LANGUAGE
+    )
+    languages.sort(
+        key=lambda language: (
+            language["code"] != preferred,
+            language["name"].casefold(),
+        )
+    )
+    return languages
+
+
+def default_language() -> str:
+    codes = {language["code"] for language in available_languages()}
+    if LANGUAGE in codes:
+        return LANGUAGE
+    if DEFAULT_LANGUAGE in codes:
+        return DEFAULT_LANGUAGE
+    return next(iter(sorted(codes)), DEFAULT_LANGUAGE)
+
+
+FALLBACK_STRINGS = locale_strings(DEFAULT_LANGUAGE) or locale_strings("en")
+LANGUAGE_STRINGS = locale_strings(LANGUAGE) or FALLBACK_STRINGS
+
+
+def localized(key: str, params: dict | None = None) -> str:
+    template = LANGUAGE_STRINGS.get(key) or FALLBACK_STRINGS.get(key) or key
+    if not params:
+        return template
+    try:
+        return template.format(**params)
+    except (KeyError, IndexError, ValueError):
+        return template
+
+
+# --------------------------------------------------------------------------- #
 # Helpers
 # --------------------------------------------------------------------------- #
 
 class ApiError(Exception):
-    def __init__(self, status: int, message: str):
-        super().__init__(message)
+    """API failure with a stable, translatable error code.
+
+    ``code`` maps to ``errors.<code>`` in the locale catalogs. ``message`` is
+    the server-side rendering for API clients that do not localize errors; the
+    bundled UI translates the code itself.
+    """
+
+    def __init__(self, status: int, code: str, **params: object):
         self.status = status
-        self.message = message
+        self.code = code
+        self.params = params
+        self.message = localized(f"errors.{code}", params)
+        super().__init__(self.message)
+
+    def payload(self) -> dict:
+        """JSON body returned to API clients: message, code and parameters."""
+        body: dict = {"error": self.message, "code": self.code}
+        if self.params:
+            body["params"] = self.params
+        return body
 
 
 def load_secret() -> bytes:
@@ -128,9 +235,9 @@ def clean_parts(rel: str) -> list[str]:
     rel = (rel or "").replace("\\", "/").strip("/")
     parts = [p for p in rel.split("/") if p not in ("", ".")]
     if any(p == ".." for p in parts):
-        raise ApiError(403, "Недопустимый путь")
+        raise ApiError(403, "invalid_path")
     if any("\x00" in p for p in parts):
-        raise ApiError(400, "Недопустимый путь")
+        raise ApiError(400, "invalid_path")
     return parts
 
 
@@ -141,9 +248,9 @@ def resolve_read(rel: str) -> Path:
     try:
         real = path.resolve()
     except OSError:
-        raise ApiError(404, "Файл не найден")
+        raise ApiError(404, "file_not_found")
     if real != ROOT and ROOT not in real.parents:
-        raise ApiError(403, "Недопустимый путь")
+        raise ApiError(403, "invalid_path")
     return real
 
 
@@ -155,11 +262,11 @@ def resolve_entry(rel: str, must_exist: bool = True) -> Path:
         try:
             parent = path.parent.resolve(strict=True)
         except (OSError, FileNotFoundError):
-            raise ApiError(404, "Путь не найден")
+            raise ApiError(404, "path_not_found")
         if parent != ROOT and ROOT not in parent.parents:
-            raise ApiError(403, "Недопустимый путь")
+            raise ApiError(403, "invalid_path")
     if must_exist and not path.exists() and not path.is_symlink():
-        raise ApiError(404, "Путь не найден")
+        raise ApiError(404, "path_not_found")
     return path
 
 
@@ -409,12 +516,12 @@ def initialize_database() -> None:
 
 def validate_username(raw: object) -> str:
     if not isinstance(raw, str):
-        raise ApiError(400, "Некорректное имя пользователя")
+        raise ApiError(400, "bad_username")
     username = raw.strip()
     if not USERNAME_RE.fullmatch(username):
-        raise ApiError(400, "Логин: 2–32 символа, буквы, цифры, точка, _ или -")
+        raise ApiError(400, "username_rules")
     if username == USERNAME:
-        raise ApiError(409, "Это имя занято администратором")
+        raise ApiError(409, "username_admin")
     return username
 
 
@@ -423,11 +530,9 @@ MIN_PASSWORD_LENGTH = 4
 
 def validate_password(raw: object) -> str:
     if not isinstance(raw, str) or len(raw) < MIN_PASSWORD_LENGTH:
-        raise ApiError(
-            400, f"Пароль должен быть не короче {MIN_PASSWORD_LENGTH} символов"
-        )
+        raise ApiError(400, "password_short", min=MIN_PASSWORD_LENGTH)
     if len(raw) > 200:
-        raise ApiError(400, "Слишком длинный пароль")
+        raise ApiError(400, "password_long")
     return raw
 
 
@@ -476,14 +581,14 @@ def create_user(username: str, password: str) -> None:
     try:
         insert_user(username, hash_password(password))
     except sqlite3.IntegrityError:
-        raise ApiError(409, "Пользователь с таким логином уже существует")
+        raise ApiError(409, "user_exists")
 
 
 def delete_user(username: str) -> None:
     with database() as connection:
         cursor = connection.execute("DELETE FROM users WHERE username = ?", (username,))
     if cursor.rowcount == 0:
-        raise ApiError(404, "Пользователь не найден")
+        raise ApiError(404, "user_not_found")
 
 
 def reset_user_password(username: str, password: str) -> None:
@@ -501,7 +606,7 @@ def reset_user_password(username: str, password: str) -> None:
             ),
         )
     if cursor.rowcount == 0:
-        raise ApiError(404, "Пользователь не найден")
+        raise ApiError(404, "user_not_found")
 
 
 def get_admin_record() -> dict | None:
@@ -542,11 +647,11 @@ def resolve_storage_dir(rel: str) -> Path:
     try:
         real = candidate.resolve()
     except OSError:
-        raise ApiError(404, "Папка не найдена")
+        raise ApiError(404, "folder_not_found")
     if real != BASE_ROOT and BASE_ROOT not in real.parents:
-        raise ApiError(403, "Недопустимый путь")
+        raise ApiError(403, "invalid_path")
     if not real.is_dir():
-        raise ApiError(404, "Папка не найдена")
+        raise ApiError(404, "folder_not_found")
     return real
 
 
@@ -555,7 +660,7 @@ def set_files_dir(rel: str) -> str:
     global ROOT
     real = resolve_storage_dir(rel)
     if not os.access(real, os.R_OK | os.X_OK):
-        raise ApiError(403, "Нет доступа к папке")
+        raise ApiError(403, "folder_forbidden")
     relative = "" if real == BASE_ROOT else real.relative_to(BASE_ROOT).as_posix()
     set_setting("files_dir", relative)
     ROOT = real
@@ -581,14 +686,14 @@ init_settings()
 
 def validate_name(raw: object) -> str:
     if not isinstance(raw, str):
-        raise ApiError(400, "Некорректное имя")
+        raise ApiError(400, "bad_name")
     name = raw.strip()
     if not name or name in (".", ".."):
-        raise ApiError(400, "Введите название")
+        raise ApiError(400, "name_required")
     if "/" in name or "\\" in name or "\x00" in name:
-        raise ApiError(400, "Имя не должно содержать / или \\")
+        raise ApiError(400, "name_slash")
     if len(name.encode("utf-8")) > 255:
-        raise ApiError(400, "Слишком длинное имя")
+        raise ApiError(400, "name_long")
     return name
 
 
@@ -602,7 +707,7 @@ def unique_path(path: Path) -> Path:
         candidate = path.with_name(f"{stem} ({i}){suffix}")
         if not candidate.exists():
             return candidate
-    raise ApiError(409, "Не удалось подобрать имя файла")
+    raise ApiError(409, "name_collision")
 
 
 def archive_kind(name: str) -> tuple[str, str] | None:
@@ -620,17 +725,17 @@ def safe_extract_target(dest: Path, name: str) -> Path | None:
         return None
     normalized = name.replace("\\", "/")
     if normalized.startswith("/") or re.match(r"^[A-Za-z]:", normalized):
-        raise ApiError(400, "Архив содержит недопустимый путь")
+        raise ApiError(400, "archive_bad_path")
     parts = [part for part in normalized.split("/") if part not in ("", ".")]
     if not parts:
         return None
     if ".." in parts:
-        raise ApiError(400, "Архив содержит недопустимый путь")
+        raise ApiError(400, "archive_bad_path")
     target = dest.joinpath(*parts)
     try:
         target.relative_to(dest)
     except ValueError:
-        raise ApiError(400, "Архив содержит недопустимый путь")
+        raise ApiError(400, "archive_bad_path")
     return target
 
 
@@ -641,23 +746,23 @@ def copy_extracted_stream(src, out, stats: dict[str, int]) -> None:
             break
         stats["bytes"] += len(chunk)
         if stats["bytes"] > MAX_EXTRACT_BYTES:
-            raise ApiError(413, "Архив слишком большой для распаковки")
+            raise ApiError(413, "archive_too_big")
         out.write(chunk)
 
 
 def extract_archive(source: Path, dest: Path) -> int:
     detected = archive_kind(source.name)
     if not detected:
-        raise ApiError(400, "Этот формат архива не поддерживается")
+        raise ApiError(400, "archive_unsupported")
     kind, stem = detected
     stats = {"files": 0, "bytes": 0}
 
     def account(size: int) -> None:
         stats["files"] += 1
         if stats["files"] > MAX_EXTRACT_FILES:
-            raise ApiError(413, "В архиве слишком много файлов")
+            raise ApiError(413, "archive_too_many_files")
         if size > MAX_EXTRACT_BYTES:
-            raise ApiError(413, "Архив слишком большой для распаковки")
+            raise ApiError(413, "archive_too_big")
 
     if kind == "zip":
         with zipfile.ZipFile(source) as archive:
@@ -668,7 +773,7 @@ def extract_archive(source: Path, dest: Path) -> int:
                 if stat.S_ISLNK(info.external_attr >> 16):
                     continue
                 if info.flag_bits & 0x1:
-                    raise ApiError(400, "Зашифрованные архивы не поддерживаются")
+                    raise ApiError(400, "archive_encrypted")
                 if info.is_dir():
                     target.mkdir(parents=True, exist_ok=True)
                     continue
@@ -749,18 +854,18 @@ class StreamReader:
             return False
         chunk = self.rfile.read(min(size, self.remaining))
         if not chunk:
-            raise ApiError(400, "Неожиданный конец запроса")
+            raise ApiError(400, "request_truncated")
         self.remaining -= len(chunk)
         self.total += len(chunk)
         if self.total > self.max_total:
-            raise ApiError(413, "Слишком большой запрос")
+            raise ApiError(413, "request_too_large")
         self.buf += chunk
         return True
 
     def read_exact(self, size: int) -> bytes:
         while len(self.buf) < size:
             if not self._fill():
-                raise ApiError(400, "Некорректный multipart-запрос")
+                raise ApiError(400, "multipart_invalid")
         out, self.buf = self.buf[:size], self.buf[size:]
         return out
 
@@ -771,9 +876,9 @@ class StreamReader:
                 out, self.buf = self.buf[:idx], self.buf[idx + len(delim):]
                 return out
             if len(self.buf) > limit:
-                raise ApiError(413, "Слишком большой заголовок")
+                raise ApiError(413, "header_too_large")
             if not self._fill():
-                raise ApiError(400, "Некорректный multipart-запрос")
+                raise ApiError(400, "multipart_invalid")
 
     def stream_until(self, delim: bytes, out, limit: int) -> int:
         keep = len(delim) - 1
@@ -785,16 +890,16 @@ class StreamReader:
                 out.write(chunk)
                 written += len(chunk)
                 if written > limit:
-                    raise ApiError(413, "Файл слишком большой")
+                    raise ApiError(413, "file_too_large")
                 return written
             if len(self.buf) > keep:
                 chunk, self.buf = self.buf[:-keep], self.buf[-keep:]
                 out.write(chunk)
                 written += len(chunk)
                 if written > limit:
-                    raise ApiError(413, "Файл слишком большой")
+                    raise ApiError(413, "file_too_large")
             if not self._fill():
-                raise ApiError(400, "Некорректный multipart-запрос")
+                raise ApiError(400, "multipart_invalid")
 
 
 def build_session(username: str) -> str:
@@ -875,10 +980,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
-            raise ApiError(400, "Некорректная длина запроса")
+            raise ApiError(400, "length_invalid")
         if length > 1024 * 1024:
             self.close_connection = True
-            raise ApiError(413, "Слишком большой запрос")
+            raise ApiError(413, "request_too_large")
         if length <= 0:
             self._body_consumed = True
             return {}
@@ -889,9 +994,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             value = json.loads(data.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
-            raise ApiError(400, "Некорректный JSON")
+            raise ApiError(400, "json_invalid")
         if not isinstance(value, dict):
-            raise ApiError(400, "Ожидался JSON-объект")
+            raise ApiError(400, "json_object_expected")
         return value
 
     def current_user(self) -> str | None:
@@ -911,13 +1016,13 @@ class Handler(BaseHTTPRequestHandler):
     def require_auth(self) -> str:
         user = self.current_user()
         if not user:
-            raise ApiError(401, "Требуется авторизация")
+            raise ApiError(401, "auth_required")
         return user
 
     def require_admin(self) -> str:
         user = self.require_auth()
         if role_for_user(user) != "admin":
-            raise ApiError(403, "Доступно только администратору")
+            raise ApiError(403, "admin_only")
         return user
 
     def check_origin(self) -> None:
@@ -926,7 +1031,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         parsed = urllib.parse.urlsplit(origin)
         if parsed.netloc != self.headers.get("Host", ""):
-            raise ApiError(403, "Запрос с чужого источника отклонён")
+            raise ApiError(403, "origin_rejected")
 
     def abort_unread_body(self) -> None:
         """Avoid keep-alive desync when rejecting a request before reading it."""
@@ -961,13 +1066,13 @@ class Handler(BaseHTTPRequestHandler):
         else:
             values = raw
         if not values:
-            raise ApiError(400, "Не выбраны объекты")
+            raise ApiError(400, "no_items")
         if len(values) > MAX_ARCHIVE_ITEMS:
-            raise ApiError(400, "Слишком много объектов")
+            raise ApiError(400, "too_many_items")
         paths = []
         for value in values:
             if not isinstance(value, str):
-                raise ApiError(400, "Некорректный путь")
+                raise ApiError(400, "invalid_path")
             paths.append(value)
         return paths, single
 
@@ -979,14 +1084,17 @@ class Handler(BaseHTTPRequestHandler):
             self.handle_get()
         except ApiError as exc:
             if not self._sent:
-                self.send_json(exc.status, {"error": exc.message})
+                self.send_json(exc.status, exc.payload())
         except (BrokenPipeError, ConnectionResetError):
             self.close_connection = True
         except Exception:
             traceback.print_exc()
             if not self._sent:
                 try:
-                    self.send_json(500, {"error": "Внутренняя ошибка сервера"})
+                    self.send_json(
+                        500,
+                        {"error": localized("errors.internal"), "code": "internal"},
+                    )
                 except Exception:
                     pass
             self.close_connection = True
@@ -1003,14 +1111,17 @@ class Handler(BaseHTTPRequestHandler):
                 # Close the connection so it cannot corrupt the next request.
                 self.close_connection = True
             if not self._sent:
-                self.send_json(exc.status, {"error": exc.message})
+                self.send_json(exc.status, exc.payload())
         except (BrokenPipeError, ConnectionResetError):
             self.close_connection = True
         except Exception:
             traceback.print_exc()
             if not self._sent:
                 try:
-                    self.send_json(500, {"error": "Внутренняя ошибка сервера"})
+                    self.send_json(
+                        500,
+                        {"error": localized("errors.internal"), "code": "internal"},
+                    )
                 except Exception:
                     pass
             self.close_connection = True
@@ -1025,6 +1136,14 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, {"status": "ok"})
         elif path.startswith("/static/"):
             self.serve_static(path[len("/static/"):])
+        elif path == "/api/languages":
+            self.send_json(
+                200,
+                {
+                    "languages": available_languages(),
+                    "default": default_language(),
+                },
+            )
         elif path == "/api/session":
             user = self.current_user()
             self.send_json(
@@ -1054,13 +1173,13 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/favicon.ico":
             self.serve_static("favicon.svg")
         else:
-            raise ApiError(404, "Страница не найдена")
+            raise ApiError(404, "page_not_found")
 
     def serve_index(self) -> None:
         try:
             data = (STATIC_DIR / "index.html").read_bytes()
         except OSError:
-            raise ApiError(500, "Не найден index.html")
+            raise ApiError(500, "index_missing")
         csp = (
             "default-src 'self'; "
             "img-src 'self' data: blob:; "
@@ -1088,11 +1207,15 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def serve_static(self, name: str) -> None:
-        if not re.fullmatch(r"[A-Za-z0-9_.-]+", name or ""):
-            raise ApiError(404, "Файл не найден")
-        target = STATIC_DIR / name
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", name or ""):
+            raise ApiError(404, "file_not_found")
+        try:
+            target = (STATIC_DIR / name).resolve()
+            target.relative_to(STATIC_DIR.resolve())
+        except (OSError, ValueError):
+            raise ApiError(404, "file_not_found")
         if not target.is_file():
-            raise ApiError(404, "Файл не найден")
+            raise ApiError(404, "file_not_found")
         ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
         if ctype.startswith("text/") or ctype in (
             "application/javascript",
@@ -1113,7 +1236,7 @@ class Handler(BaseHTTPRequestHandler):
         rel = self.query_one("path")
         path = resolve_read(rel)
         if not path.is_dir():
-            raise ApiError(404, "Папка не найдена")
+            raise ApiError(404, "folder_not_found")
 
         entries = []
         dirs = files = 0
@@ -1203,9 +1326,9 @@ class Handler(BaseHTTPRequestHandler):
         if action == "reset":
             username = data.get("username")
             if not isinstance(username, str) or not username:
-                raise ApiError(400, "Некорректное имя пользователя")
+                raise ApiError(400, "bad_username")
             if username == USERNAME:
-                raise ApiError(403, "Пароль администратора меняется в профиле")
+                raise ApiError(403, "admin_password_profile")
             password = validate_password(data.get("password"))
             reset_user_password(username, password)
             self.send_json(200, {"ok": True, "user": username, **self.users_payload()})
@@ -1213,31 +1336,31 @@ class Handler(BaseHTTPRequestHandler):
         if action == "delete":
             username = data.get("username")
             if not isinstance(username, str) or not username:
-                raise ApiError(400, "Некорректное имя пользователя")
+                raise ApiError(400, "bad_username")
             if username == USERNAME:
-                raise ApiError(403, "Администратора удалить нельзя")
+                raise ApiError(403, "admin_delete_forbidden")
             delete_user(username)
             self.send_json(200, {"ok": True, **self.users_payload()})
             return
-        raise ApiError(400, "Неизвестное действие")
+        raise ApiError(400, "unknown_action")
 
     def api_password_change(self) -> None:
         user = self.require_auth()
         data = self.read_body_json()
         current = data.get("current")
         if not isinstance(current, str) or not current:
-            raise ApiError(400, "Введите текущий пароль")
+            raise ApiError(400, "current_password_required")
         new_password = validate_password(data.get("new"))
         if user == USERNAME:
             record = get_admin_record()
             ok = verify_password(current, record) if record else False
             if not ok:
-                raise ApiError(403, "Текущий пароль указан неверно")
+                raise ApiError(403, "current_password_wrong")
             set_admin_password(new_password)
         else:
             record = get_user_record(user)
             if not record or not verify_password(current, record):
-                raise ApiError(403, "Текущий пароль указан неверно")
+                raise ApiError(403, "current_password_wrong")
             reset_user_password(user, new_password)
         self.send_json(200, {"ok": True, "user": user})
 
@@ -1283,34 +1406,34 @@ class Handler(BaseHTTPRequestHandler):
         data = self.read_body_json()
         files_dir = data.get("files_dir", "")
         if not isinstance(files_dir, str):
-            raise ApiError(400, "Некорректный путь")
+            raise ApiError(400, "invalid_path")
         files_dir = files_dir.strip()
         if files_dir.startswith("/"):
-            raise ApiError(400, "Укажите путь внутри хранилища, без ведущего /")
+            raise ApiError(400, "path_leading_slash")
         relative = set_files_dir(files_dir)
         self.send_json(200, {"ok": True, "files_dir": relative})
 
-    def archive_paths(self, rels: list[str], root_message: str) -> list[Path]:
+    def archive_paths(self, rels: list[str], root_code: str) -> list[Path]:
         if not rels:
-            raise ApiError(400, "Не выбраны объекты для архива")
+            raise ApiError(400, "archive_empty")
         if len(rels) > MAX_ARCHIVE_ITEMS:
-            raise ApiError(400, "Слишком много объектов для архива")
+            raise ApiError(400, "archive_too_many_items")
 
         paths: list[Path] = []
         seen: set[str] = set()
         for rel in rels:
             if not isinstance(rel, str):
-                raise ApiError(400, "Некорректный путь")
+                raise ApiError(400, "invalid_path")
             path = resolve_entry(rel, must_exist=True)
             if path == ROOT:
-                raise ApiError(403, root_message)
+                raise ApiError(403, root_code)
             if path.is_symlink():
-                raise ApiError(400, "Символические ссылки не поддерживаются")
+                raise ApiError(400, "symlinks_unsupported")
             real = path.resolve()
             if real != ROOT and ROOT not in real.parents:
-                raise ApiError(403, "Недопустимый путь")
+                raise ApiError(403, "invalid_path")
             if not real.exists():
-                raise ApiError(404, "Путь не найден")
+                raise ApiError(404, "path_not_found")
             key = str(path)
             if key not in seen:
                 seen.add(key)
@@ -1334,8 +1457,8 @@ class Handler(BaseHTTPRequestHandler):
     def api_archive(self) -> None:
         rels = self.query().get("path", [])
         if not rels:
-            raise ApiError(400, "Не выбраны объекты для скачивания")
-        paths = self.archive_paths(rels, "Корневую папку нельзя скачать одним архивом")
+            raise ApiError(400, "download_empty")
+        paths = self.archive_paths(rels, "root_download_forbidden")
         self.send_archive(paths)
 
     def api_compress(self) -> None:
@@ -1344,26 +1467,26 @@ class Handler(BaseHTTPRequestHandler):
         rels, _ = self.request_paths(data)
         target = resolve_entry(str(data.get("target", "") or ""), must_exist=True)
         if not target.is_dir():
-            raise ApiError(400, "Папка для архива не найдена")
+            raise ApiError(400, "archive_folder_missing")
         if target.is_symlink():
-            raise ApiError(400, "Символические ссылки не поддерживаются")
+            raise ApiError(400, "symlinks_unsupported")
         real_target = target.resolve()
         if real_target != ROOT and ROOT not in real_target.parents:
-            raise ApiError(403, "Недопустимый путь")
+            raise ApiError(403, "invalid_path")
 
-        paths = self.archive_paths(rels, "Корневую папку нельзя архивировать")
+        paths = self.archive_paths(rels, "root_archive_forbidden")
         unique = self.dedupe_archive_paths(paths)
         if not unique:
-            raise ApiError(400, "Не выбраны объекты для архива")
+            raise ApiError(400, "archive_empty")
         for path in unique:
             real = path.resolve()
             if real.is_dir() and (real == real_target or real in real_target.parents):
-                raise ApiError(400, "Нельзя создать архив внутри выбранной папки")
+                raise ApiError(400, "archive_inside_source")
 
         parents = [path.parent for path in unique]
         base = Path(os.path.commonpath([str(parent) for parent in parents]))
         if base != ROOT and ROOT not in base.parents:
-            raise ApiError(403, "Недопустимый путь")
+            raise ApiError(403, "invalid_path")
 
         if len(unique) == 1:
             archive_name = unique[0].name
@@ -1414,24 +1537,24 @@ class Handler(BaseHTTPRequestHandler):
         data = self.read_body_json()
         source = resolve_entry(str(data.get("path", "") or ""), must_exist=True)
         if source == ROOT or source.is_dir():
-            raise ApiError(400, "Выберите файл архива")
+            raise ApiError(400, "archive_file_required")
         if source.is_symlink():
-            raise ApiError(400, "Символические ссылки не поддерживаются")
+            raise ApiError(400, "symlinks_unsupported")
         real_source = source.resolve()
         if real_source != ROOT and ROOT not in real_source.parents:
-            raise ApiError(403, "Недопустимый путь")
+            raise ApiError(403, "invalid_path")
         if not real_source.is_file():
-            raise ApiError(404, "Файл не найден")
+            raise ApiError(404, "file_not_found")
 
         detected = archive_kind(source.name)
         if not detected:
-            raise ApiError(400, "Этот формат архива не поддерживается")
+            raise ApiError(400, "archive_unsupported")
         stem = Path(detected[1]).name.strip() or "archive"
         destination = unique_path(source.parent / stem)
         try:
             destination.mkdir()
         except OSError as exc:
-            raise ApiError(500, f"Не удалось создать папку: {exc.strerror or exc}")
+            raise ApiError(500, "mkdir_failed", detail=exc.strerror or str(exc))
 
         try:
             extracted = extract_archive(source, destination)
@@ -1440,7 +1563,7 @@ class Handler(BaseHTTPRequestHandler):
             raise
         except (zipfile.BadZipFile, tarfile.TarError, EOFError, OSError) as exc:
             shutil.rmtree(destination, ignore_errors=True)
-            raise ApiError(400, f"Не удалось распаковать архив: {exc}")
+            raise ApiError(400, "extract_failed", detail=str(exc))
 
         self.send_json(
             200,
@@ -1456,14 +1579,14 @@ class Handler(BaseHTTPRequestHandler):
         """Build a ZIP archive in memory/on disk, then stream it to the client."""
         unique = self.dedupe_archive_paths(paths)
         if not unique:
-            raise ApiError(400, "Не выбраны объекты для скачивания")
+            raise ApiError(400, "download_empty")
         if len(unique) > MAX_ARCHIVE_ITEMS:
-            raise ApiError(400, "Слишком много объектов для архива")
+            raise ApiError(400, "archive_too_many_items")
 
         parents = [path.parent for path in unique]
         base = Path(os.path.commonpath([str(parent) for parent in parents]))
         if base != ROOT and ROOT not in base.parents:
-            raise ApiError(403, "Недопустимый путь")
+            raise ApiError(403, "invalid_path")
 
         if len(unique) == 1:
             archive_name = unique[0].name
@@ -1508,7 +1631,7 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             self.close_connection = True
         except OSError as exc:
-            raise ApiError(500, f"Не удалось создать архив: {exc.strerror or exc}")
+            raise ApiError(500, "archive_create_failed", detail=exc.strerror or str(exc))
         finally:
             spool.close()
 
@@ -1534,7 +1657,10 @@ class Handler(BaseHTTPRequestHandler):
                 archive.write(path, arcname)
         except OSError as exc:
             raise ApiError(
-                500, f"Не удалось прочитать «{path.name}»: {exc.strerror or exc}"
+                500,
+                "read_failed",
+                name=path.name,
+                detail=exc.strerror or str(exc),
             )
 
     def api_download(self, inline: bool) -> None:
@@ -1542,11 +1668,11 @@ class Handler(BaseHTTPRequestHandler):
         path = resolve_read(rel)
         if path.is_dir():
             if inline:
-                raise ApiError(404, "Файл не найден")
+                raise ApiError(404, "file_not_found")
             self.send_archive([path])
             return
         if not path.is_file():
-            raise ApiError(404, "Файл не найден")
+            raise ApiError(404, "file_not_found")
 
         stat = path.stat()
         size = stat.st_size
@@ -1632,12 +1758,12 @@ class Handler(BaseHTTPRequestHandler):
         rel = self.query_one("path")
         path = resolve_read(rel)
         if not path.is_file():
-            raise ApiError(404, "Файл не найден")
+            raise ApiError(404, "file_not_found")
         size = path.stat().st_size
         with path.open("rb") as fileobj:
             data = fileobj.read(TEXT_PREVIEW_LIMIT + 1)
         if b"\x00" in data[:4096]:
-            raise ApiError(415, "Бинарный файл нельзя показать как текст")
+            raise ApiError(415, "binary_text")
         truncated = len(data) > TEXT_PREVIEW_LIMIT
         data = data[:TEXT_PREVIEW_LIMIT]
         self.send_json(
@@ -1681,7 +1807,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/move":
             self.api_move()
         else:
-            raise ApiError(404, "Метод не найден")
+            raise ApiError(404, "method_not_found")
 
     def client_ip(self) -> str:
         return self.client_address[0]
@@ -1692,7 +1818,7 @@ class Handler(BaseHTTPRequestHandler):
         with _login_lock:
             count, locked_until = _login_failures.get(ip, (0, 0.0))
             if locked_until > now:
-                raise ApiError(429, "Слишком много попыток. Попробуйте через минуту.")
+                raise ApiError(429, "rate_limited")
             if locked_until and locked_until <= now:
                 _login_failures.pop(ip, None)
 
@@ -1700,7 +1826,7 @@ class Handler(BaseHTTPRequestHandler):
         username = data.get("username", "")
         password = data.get("password", "")
         if not isinstance(username, str) or not isinstance(password, str):
-            raise ApiError(400, "Некорректные данные")
+            raise ApiError(400, "credentials_invalid")
 
         role = None
         pass_ok = False
@@ -1726,7 +1852,7 @@ class Handler(BaseHTTPRequestHandler):
                     _login_failures[ip] = (0, now + LOGIN_LOCK_SECONDS)
                 else:
                     _login_failures[ip] = (count, 0.0)
-            raise ApiError(401, "Неверный логин или пароль")
+            raise ApiError(401, "credentials_wrong")
 
         with _login_lock:
             _login_failures.pop(ip, None)
@@ -1766,14 +1892,14 @@ class Handler(BaseHTTPRequestHandler):
         name = validate_name(data.get("name"))
         base = resolve_entry(str(data.get("path", "") or ""), must_exist=True)
         if not base.is_dir():
-            raise ApiError(400, "Родительская папка не найдена")
+            raise ApiError(400, "parent_missing")
         target = base / name
         if target.exists() or target.is_symlink():
-            raise ApiError(409, "Объект с таким именем уже существует")
+            raise ApiError(409, "name_taken")
         try:
             target.mkdir()
         except OSError as exc:
-            raise ApiError(500, f"Не удалось создать папку: {exc.strerror or exc}")
+            raise ApiError(500, "mkdir_failed", detail=exc.strerror or str(exc))
         self.send_json(
             200,
             {
@@ -1788,15 +1914,15 @@ class Handler(BaseHTTPRequestHandler):
         data = self.read_body_json()
         source = resolve_entry(str(data.get("path", "") or ""), must_exist=True)
         if source == ROOT:
-            raise ApiError(403, "Корневую папку переименовать нельзя")
+            raise ApiError(403, "root_rename_forbidden")
         name = validate_name(data.get("name"))
         target = source.parent / name
         if target.exists() or target.is_symlink():
-            raise ApiError(409, "Объект с таким именем уже существует")
+            raise ApiError(409, "name_taken")
         try:
             source.rename(target)
         except OSError as exc:
-            raise ApiError(500, f"Не удалось переименовать: {exc.strerror or exc}")
+            raise ApiError(500, "rename_failed", detail=exc.strerror or str(exc))
         self.send_json(200, {"ok": True, "path": rel_of(target), "name": name})
 
     def api_delete(self) -> None:
@@ -1809,7 +1935,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 target = resolve_entry(raw, must_exist=True)
                 if target == ROOT:
-                    raise ApiError(403, "Корневую папку удалить нельзя")
+                    raise ApiError(403, "root_delete_forbidden")
                 if target.is_dir() and not target.is_symlink():
                     shutil.rmtree(target)
                 else:
@@ -1818,13 +1944,14 @@ class Handler(BaseHTTPRequestHandler):
             except ApiError as exc:
                 if single:
                     raise
-                errors.append({"path": raw, "error": exc.message})
+                errors.append({"path": raw, **exc.payload()})
             except OSError as exc:
                 if single:
-                    raise ApiError(500, f"Не удалось удалить: {exc.strerror or exc}")
-                errors.append(
-                    {"path": raw, "error": f"Не удалось удалить: {exc.strerror or exc}"}
+                    raise ApiError(500, "delete_failed", detail=exc.strerror or str(exc))
+                failure = ApiError(
+                    500, "delete_failed", detail=exc.strerror or str(exc)
                 )
+                errors.append({"path": raw, **failure.payload()})
         if single:
             self.send_json(200, {"ok": True})
             return
@@ -1852,10 +1979,10 @@ class Handler(BaseHTTPRequestHandler):
         target_rel = str(data.get("target", "") or "")
         dest_dir = resolve_entry(target_rel, must_exist=True)
         if not dest_dir.is_dir():
-            raise ApiError(400, "Целевая папка не найдена")
+            raise ApiError(400, "target_missing")
         real_dest = dest_dir.resolve()
         if real_dest != ROOT and ROOT not in real_dest.parents:
-            raise ApiError(403, "Недопустимый путь")
+            raise ApiError(403, "invalid_path")
 
         results: list[dict] = []
         errors: list[dict] = []
@@ -1879,15 +2006,15 @@ class Handler(BaseHTTPRequestHandler):
             except ApiError as exc:
                 if single:
                     raise
-                errors.append({"path": raw, "error": exc.message})
+                errors.append({"path": raw, **exc.payload()})
             except (OSError, shutil.Error) as exc:
                 detail = getattr(exc, "strerror", None) or str(exc)
-                verb = "переместить" if move else "скопировать"
-                if single:
-                    raise ApiError(500, f"Не удалось {verb}: {detail}")
-                errors.append(
-                    {"path": raw, "error": f"Не удалось {verb}: {detail}"}
+                failure = ApiError(
+                    500, "move_failed" if move else "copy_failed", detail=detail
                 )
+                if single:
+                    raise failure
+                errors.append({"path": raw, **failure.payload()})
 
         if single:
             result = results[0]
@@ -1912,16 +2039,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def copy_path(self, source: Path, real_dest: Path) -> Path:
         if source == ROOT:
-            raise ApiError(403, "Корневую папку копировать нельзя")
+            raise ApiError(403, "root_copy_forbidden")
         if source.is_symlink():
-            raise ApiError(400, "Символические ссылки не поддерживаются")
+            raise ApiError(400, "symlinks_unsupported")
         real_source = source.resolve()
         if real_source != ROOT and ROOT not in real_source.parents:
-            raise ApiError(403, "Недопустимый путь")
+            raise ApiError(403, "invalid_path")
         if real_source.is_dir() and (
             real_dest == real_source or real_source in real_dest.parents
         ):
-            raise ApiError(400, "Нельзя скопировать папку внутрь самой себя")
+            raise ApiError(400, "copy_into_self")
         target = unique_path(real_dest / source.name)
         if real_source.is_dir():
             shutil.copytree(real_source, target, ignore=ignore_symlinks)
@@ -1931,18 +2058,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def move_path(self, source: Path, real_dest: Path) -> Path:
         if source == ROOT:
-            raise ApiError(403, "Корневую папку переместить нельзя")
+            raise ApiError(403, "root_move_forbidden")
         if source.is_symlink():
-            raise ApiError(400, "Символические ссылки не поддерживаются")
+            raise ApiError(400, "symlinks_unsupported")
         real_source = source.resolve()
         if real_source != ROOT and ROOT not in real_source.parents:
-            raise ApiError(403, "Недопустимый путь")
+            raise ApiError(403, "invalid_path")
         if real_source.parent == real_dest:
-            raise ApiError(400, "Объект уже находится в этой папке")
+            raise ApiError(400, "already_in_folder")
         if real_source.is_dir() and (
             real_dest == real_source or real_source in real_dest.parents
         ):
-            raise ApiError(400, "Нельзя переместить папку внутрь самой себя")
+            raise ApiError(400, "move_into_self")
         target = unique_path(real_dest / source.name)
         shutil.move(str(real_source), str(target))
         return target
@@ -1956,28 +2083,28 @@ class Handler(BaseHTTPRequestHandler):
         ctype = self.headers.get("Content-Type", "")
         if not ctype.lower().startswith("multipart/form-data"):
             self.abort_unread_body()
-            raise ApiError(400, "Ожидался multipart/form-data")
+            raise ApiError(400, "multipart_expected")
         match = re.search(r'boundary="?([^";]+)"?', ctype)
         if not match:
             self.abort_unread_body()
-            raise ApiError(400, "Не найден boundary")
+            raise ApiError(400, "boundary_missing")
         boundary = match.group(1).strip().encode("latin-1")
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             self.close_connection = True
-            raise ApiError(400, "Некорректная длина запроса")
+            raise ApiError(400, "length_invalid")
         if length <= 0:
-            raise ApiError(400, "Пустой запрос")
+            raise ApiError(400, "request_empty")
         if length > MAX_UPLOAD:
             self.close_connection = True
-            raise ApiError(413, "Слишком большой запрос")
+            raise ApiError(413, "request_too_large")
 
         rel = self.query_one("path")
         target_dir = resolve_entry(rel, must_exist=True)
         if not target_dir.is_dir():
             self.close_connection = True
-            raise ApiError(400, "Целевая папка не найдена")
+            raise ApiError(400, "target_missing")
 
         reader = StreamReader(self.rfile, MAX_UPLOAD, length)
         saved: list[dict] = []
@@ -1990,7 +2117,7 @@ class Handler(BaseHTTPRequestHandler):
             if tail == b"--":
                 break
             if tail != b"\r\n":
-                raise ApiError(400, "Некорректный multipart-запрос")
+                raise ApiError(400, "multipart_invalid")
             raw_headers = reader.read_until(b"\r\n\r\n", limit=16384)
             headers_text = raw_headers.decode("utf-8", "replace")
             disposition = ""
@@ -1999,7 +2126,7 @@ class Handler(BaseHTTPRequestHandler):
                     disposition = line.split(":", 1)[1].strip()
                     break
             if not disposition:
-                raise ApiError(400, "Повреждён multipart-запрос")
+                raise ApiError(400, "multipart_corrupt")
             params = parse_disposition(disposition)
             field_name = params.get("name", "")
             filename = decode_filename(params)
@@ -2011,7 +2138,7 @@ class Handler(BaseHTTPRequestHandler):
             filename = filename.replace("\\", "/").split("/")[-1].strip()
             filename = "".join(ch for ch in filename if ch >= " " and ch != "\x7f")
             if filename in ("", ".", ".."):
-                raise ApiError(400, "Некорректное имя файла")
+                raise ApiError(400, "filename_invalid")
             if len(filename.encode("utf-8")) > 255:
                 filename = filename[:200]
             dest = unique_path(target_dir / filename)
@@ -2036,7 +2163,7 @@ class Handler(BaseHTTPRequestHandler):
                     tmp.unlink(missing_ok=True)
                 except OSError:
                     pass
-                raise ApiError(500, f"Не удалось сохранить файл: {exc.strerror or exc}")
+                raise ApiError(500, "save_failed", detail=exc.strerror or str(exc))
             saved.append(
                 {
                     "name": dest.name,
@@ -2056,7 +2183,7 @@ class Handler(BaseHTTPRequestHandler):
         self._body_consumed = True
 
         if not saved:
-            raise ApiError(400, "Не выбрано ни одного файла")
+            raise ApiError(400, "upload_empty")
         self.send_json(
             200,
             {"ok": True, "files": saved, "path": rel_of(target_dir)},

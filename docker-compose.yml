@@ -1,0 +1,42 @@
+# hlfs — Docker Compose stack (named volumes).
+#
+#   docker compose up -d --build
+#
+# Configuration can be placed in a .env file next to this file (see
+# .env.example). State lives in the hlfs-files and hlfs-state volumes.
+#
+# Prefer host directories over volumes? Use the bind-mount variant instead:
+#   docker compose -f docker-compose.bind.yml up -d --build
+
+services:
+  hlfs:
+    build:
+      context: .
+      args:
+        HLFS_UID: "${HLFS_UID:-10001}"
+        HLFS_GID: "${HLFS_GID:-10001}"
+    image: "${HLFS_IMAGE:-hlfs:local}"
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 20s
+    ports:
+      - "${HLFS_PORT:-8080}:8080"
+    environment:
+      HLFS_USER: "${HLFS_USER:-admin}"
+      HLFS_PASSWORD: "${HLFS_PASSWORD:-admin}"
+      HLFS_SITE_NAME: "${HLFS_SITE_NAME:-hlfs}"
+      HLFS_SESSION_DAYS: "${HLFS_SESSION_DAYS:-7}"
+      HLFS_MAX_UPLOAD: "${HLFS_MAX_UPLOAD:-2147483648}"
+      HLFS_SHOW_HIDDEN: "${HLFS_SHOW_HIDDEN:-0}"
+    volumes:
+      - hlfs-files:/data
+      - hlfs-state:/state
+    # The server only needs an unprivileged high port.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  hlfs-files:
+  hlfs-state:
